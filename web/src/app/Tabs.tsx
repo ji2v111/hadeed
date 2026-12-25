@@ -13,10 +13,10 @@ export function Home() {
 }
 /** The person performing the exercises of your next workout; the way in to training from the first screen. */
 function Hero({ r, act }: { r?: Routine; act: boolean }) {
-  const [k, set] = useState(0), exs = (r?.exs ?? []).map(e => exOf(e.exId)).filter(e => !!e), i = exs.length ? k % exs.length : 0, ex = exs[i] ?? byName['Deadlift (Barbell)'];
+  const [k, set] = useState(0), a = S(s => (act ? s.active : null)), exs = (a?.exs ?? r?.exs ?? []).map(e => exOf(e.exId)).filter(e => !!e), i = exs.length ? k % exs.length : 0, ex = exs[i] ?? byName['Deadlift (Barbell)'];
   useEffect(() => { if (exs.length < 2) return; const x = setTimeout(() => set(k + 1), 6000); return () => clearTimeout(x); }, [k, exs.length]);
   return <Card cls="hero" style={{ padding: 18, borderRadius: 30, gap: 14 }}><button type="button" className="col" style={{ width: '100%' }} aria-label={t(`التالي: ${exName(ex)}`, `Next: ${exName(ex)}`)} onClick={() => { buzz(); set(k + 1); }}><span key={ex.id} style={{ display: 'block', width: '100%', animation: 'swap .5s cubic-bezier(.2,1,.3,1)' }}><Stage ex={ex} h={270} /></span>{exs.length > 1 && <span className="row" style={{ gap: 5, justifyContent: 'center', width: '100%', marginTop: 4 }}>{exs.map((_, j) => <span key={j} style={{ height: 7, width: j === i ? 20 : 7, borderRadius: 9, background: j === i ? 'var(--accent)' : 'var(--ring)', transition: 'width .3s,background .3s' }} />)}</span>}</button>
-    <div><p className="t13 m d">{r ? t('التمرين الجاي', 'Next workout') : t('جاهز تتمرن؟', 'Ready to train?')}</p><h2 className={r ? 't28 b cut' : 't22 b'}>{r?.title ?? t('ابدأ أول تمرين', 'Start your first workout')}</h2>{r && <p className="t14 d cut">{exName(ex)}</p>}</div>
+    <div><p className="t13 m d">{a ? t('شغّال الآن', 'In progress') : r ? t('التمرين الجاي', 'Next workout') : t('جاهز تتمرن؟', 'Ready to train?')}</p><h2 className={a || r ? 't28 b cut' : 't22 b'}>{a?.title ?? r?.title ?? t('ابدأ أول تمرين', 'Start your first workout')}</h2>{exs.length > 0 && <p className="t14 d cut">{exName(ex)}</p>}</div>
     <div className="row" style={{ gap: 8 }}>{r ? <><Btn t={t('ابدأ', 'Start')} i={Play} go={() => void startRoutine(r)} /><IconBtn i={List} bg size={22} l={t('تفاصيل الروتين', 'Routine details')} go={() => go('/r/' + r.id)} /></> : <Btn t={act ? t('كمّل التمرين', 'Resume workout') : t('ابدأ تمرين فارغ', 'Start Empty Workout')} i={act ? Play : Plus} go={() => (act ? go('/live') : void startEmpty())} />}</div></Card>;
 }
 export function WorkoutTab() {

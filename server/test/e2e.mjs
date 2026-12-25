@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'; import { createHash, randomBytes } from 'node:crypto'; import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'; import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 const KEY = 'test-key-' + randomBytes(12).toString('hex'), port = 8790, B = `http://localhost:${port}`, dir = mkdtempSync(join(tmpdir(), 'hadeed-'));
-const p = spawn('npx', ['wrangler', 'dev', '--port', port, '--persist-to', dir, '--var', `APP_KEY:${KEY}`, '--show-interactive-dev-session=false'], { stdio: ['ignore', 'pipe', 'pipe'], detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } }); let log = ''; p.stdout.on('data', d => (log += d)); p.stderr.on('data', d => (log += d));
+const p = spawn('npx', ['wrangler', 'dev', '--port', port, '--inspector-port', 9334, '--persist-to', dir, '--var', `APP_KEY:${KEY}`, '--show-interactive-dev-session=false'], { stdio: ['ignore', 'pipe', 'pipe'], detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } }); let log = ''; p.stdout.on('data', d => (log += d)); p.stderr.on('data', d => (log += d));
 const ok = n => console.log('ok  ' + n);
 try {
   let up = false; for (let i = 0; i < 80 && !up; i++) { await new Promise(r => setTimeout(r, 500)); up = await fetch(B + '/server').then(r => r.ok, () => false); } assert(up, 'worker did not start\n' + log);

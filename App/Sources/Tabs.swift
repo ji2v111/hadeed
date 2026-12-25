@@ -27,14 +27,14 @@ struct Home: View {
 private struct Hero: View {
     var r: Routine?; private let st = Store.shared; @State private var k = 0; @Environment(Router.self) private var go
     var body: some View {
-        let exs = (r?.exs ?? []).compactMap { st.ex($0.exId) }, ex = exs.isEmpty ? Library.byName["Deadlift (Barbell)"] : exs[k % exs.count]
+        let a = st.active, exs = (a?.exs ?? r?.exs ?? []).compactMap { st.ex($0.exId) }, ex = exs.isEmpty ? Library.byName["Deadlift (Barbell)"] : exs[k % exs.count]
         VStack(spacing: 14) {
             VStack(spacing: 8) {
                 Stage(ex: ex, height: 270).id(ex?.id).transition(.asymmetric(insertion: .scale(scale: 0.9).combined(with: .opacity), removal: .opacity))
                 if exs.count > 1 { HStack(spacing: 5) { ForEach(exs.indices, id: \.self) { i in Capsule().fill(i == k % exs.count ? C.accent : C.ring).frame(width: i == k % exs.count ? 20 : 7, height: 7) } }.frame(maxWidth: .infinity) }
             }.contentShape(Rectangle()).onTapGesture { Buzz.pick(); withAnimation(.soft) { k += 1 } }.accessibilityAddTraits(.isButton).accessibilityLabel(exName(ex))
             VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 0) { Text(r == nil ? t("جاهز تتمرن؟", "Ready to train?") : t("التمرين الجاي", "Next workout")).ui(13, .m, C.dim); Text(r?.title ?? t("ابدأ أول تمرين", "Start your first workout")).ui(27, .b).lineLimit(1).minimumScaleFactor(0.7); if ex != nil && r != nil { Text(exName(ex)).ui(14, .r, C.dim).lineLimit(1).contentTransition(.opacity) } }
+                VStack(alignment: .leading, spacing: 0) { Text(a != nil ? t("شغّال الآن", "In progress") : r == nil ? t("جاهز تتمرن؟", "Ready to train?") : t("التمرين الجاي", "Next workout")).ui(13, .m, C.dim); Text(a?.title ?? r?.title ?? t("ابدأ أول تمرين", "Start your first workout")).ui(27, .b).lineLimit(1).minimumScaleFactor(0.7); if !exs.isEmpty { Text(exName(ex)).ui(14, .r, C.dim).lineLimit(1).contentTransition(.opacity) } }
                 HStack { if let r { Btn(t("ابدأ", "Start"), "play.fill") { Go.routine(r) }; Btn("", "list.bullet", .soft, wide: false) { go.go(.routine(r.id)) }.accessibilityLabel(t("تفاصيل الروتين", "Routine details")) } else { Btn(st.active == nil ? t("ابدأ تمرين فارغ", "Start Empty Workout") : t("كمّل التمرين", "Resume workout"), st.active == nil ? "plus" : "play.fill") { if st.active == nil { Go.empty() } else { Nav.shared.openLive() } } } }
             }
         }.padding(18).cardBack(30).appear(0).task(id: r?.id) { guard exs.count > 1, !Demo.freeze else { return }; while !Task.isCancelled { try? await Task.sleep(for: .seconds(6)); if Task.isCancelled { return }; withAnimation(.soft) { k += 1 } } }

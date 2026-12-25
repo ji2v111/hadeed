@@ -5,8 +5,8 @@ struct Pt: Identifiable { var id: Int; var label: String; var v: Double; var tip
 private struct Tip: View { var v: String; var l: String; var body: some View { VStack(alignment: .leading, spacing: 0) { Text(v).num(18); Text(l).ui(11, .r, C.dim) }.padding(.horizontal, 10).padding(.vertical, 6).background(C.raised, in: RoundedRectangle(cornerRadius: 11, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(C.line)) } }
 func short(_ n: Double) -> String { abs(n) >= 1e6 ? trim(rnd(n / 1e6, 1)) + "M" : abs(n) >= 1000 ? trim(rnd(n / 1000, 1)) + "k" : trim(rnd(n, 1)) }
 private struct Axis: ViewModifier { var n: Int; var labels: [String]; var tick: (Double) -> String
-    func body(content: Content) -> some View { let step = max(1, Int((Double(n) / 6).rounded(.up))), at = Array(stride(from: n - 1, through: 0, by: -step))
-        content.chartXAxis { AxisMarks(values: at.map(Double.init)) { v in AxisValueLabel(collisionResolution: .greedy) { if let i = v.as(Double.self), labels.indices.contains(Int(i)) { Text(labels[Int(i)]).ui(10, .m, C.dim) } } } }
+    func body(content: Content) -> some View { let long = (labels.map(\.count).max() ?? 0) > 5, step = max(1, Int((Double(n) / (long ? 3.5 : 6)).rounded(.up))), at = Array(stride(from: n - 1, through: 0, by: -step))
+        content.chartXAxis { AxisMarks(values: at.map(Double.init)) { v in AxisValueLabel(anchor: .top, collisionResolution: .disabled) { if let i = v.as(Double.self), labels.indices.contains(Int(i)) { Text(labels[Int(i)]).ui(10, .m, C.dim) } } } }
             .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { v in AxisGridLine().foregroundStyle(C.line.opacity(0.6)); AxisValueLabel { if let d = v.as(Double.self) { Text(tick(d)).ui(10, .m, C.dim) } } } }
             .environment(\.layoutDirection, .leftToRight) } }
 struct Bars: View {
@@ -117,8 +117,8 @@ struct MonthGrid: View {
         let f = Store.shared.settings.firstDay, off = (weekday(month) - f + 7) % 7, n = cal.range(of: .day, in: .month, for: month)!.count, today = dayKey(Date()), now = Date()
         VStack(alignment: .leading, spacing: 8) { if title { Text(verbatim: "\(monthName(monthOf(month))) \(String(yearOf(month)))").ui(17, .s) }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 6) {
-                ForEach(0..<7, id: \.self) { Text(dayShort(($0 + f) % 7)).ui(11, .m, C.dim) }; ForEach(0..<off, id: \.self) { Color.clear.frame(height: 1).id("o\($0)") }
-                ForEach(0..<n, id: \.self) { i in let d = addDays(month, i), k = dayKey(d), on = has.contains(k), later = d > now
+                ForEach(0..<7, id: \.self) { Text(dayShort(($0 + f) % 7)).ui(11, .m, C.dim) }; ForEach(50..<(50 + off), id: \.self) { _ in Color.clear.frame(height: 1) }
+                ForEach(100..<(100 + n), id: \.self) { q in let i = q - 100, d = addDays(month, i), k = dayKey(d), on = has.contains(k), later = d > now
                     Button { tap?(d, on) } label: { Text(verbatim: "\(i + 1)").num(17, on ? C.on : later ? C.dim.opacity(0.45) : C.text).frame(width: 38, height: 38).background { if on { Circle().fill(C.accent) } else if k == today { Circle().strokeBorder(C.accent, lineWidth: 2) } }.contentShape(Circle()) }.buttonStyle(Press(scale: 0.85)).disabled(tap == nil || later).accessibilityLabel("\(i + 1) \(monthName(monthOf(d)))\(on ? ", " + t("تمرّنت", "trained") : "")") }
             } }
     }
