@@ -100,7 +100,7 @@ flowchart LR
 cd web && npm ci && npm run build      # web app
 cd ../server && npm ci && npm test     # server and connector, end to end
 cd ../App && swift test                # app logic and sync
-cd App && xcodegen && open Hadeed.xcodeproj   # iOS app, on a Mac
+xcodegen && open Hadeed.xcodeproj          # iOS app, on a Mac
 ```
 
 <div dir="rtl">
