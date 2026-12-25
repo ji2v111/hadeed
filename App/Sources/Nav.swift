@@ -84,7 +84,7 @@ struct SyncBadge: View {
         Button { open = true } label: {
             HStack(spacing: 6) {
                 Image(systemName: y.online ? "wifi" : "wifi.slash").font(.system(size: 13, weight: .bold)).foregroundStyle(y.online ? C.mint : C.amber).contentTransition(.symbolEffect(.replace))
-                switch y.state { case .busy: ProgressView().controlSize(.mini).tint(C.text); case .failed: Image(systemName: "exclamationmark").font(.system(size: 12, weight: .black)).foregroundStyle(C.red); case .synced: Image(systemName: "checkmark").font(.system(size: 11, weight: .black)).foregroundStyle(C.mint); case .offline, .waiting: if y.pending > 0 { Text("\(y.pending)").num(14, C.amber) }; case .unlinked: EmptyView() }
+                switch y.state { case .busy: ProgressView().controlSize(.mini).tint(C.text); case .failed: Image(systemName: "exclamationmark").font(.system(size: 12, weight: .black)).foregroundStyle(C.red); case .synced: Image(systemName: "checkmark").font(.system(size: 11, weight: .black)).foregroundStyle(C.mint); case .offline, .waiting: if y.pending > 0 { Text(verbatim: "\(y.pending)").num(14, C.amber) }; case .unlinked: EmptyView() }
             }.padding(.horizontal, 11).frame(height: 32).background(C.raised.opacity(0.9), in: Capsule()).frame(minHeight: 44).contentShape(Rectangle())
         }.buttonStyle(Press()).animation(.pop, value: y.pending).accessibilityLabel(y.online ? t("متصل بالإنترنت", "Online") : t("بدون إنترنت", "Offline")).accessibilityValue(y.headline)
             .sheet(isPresented: $open) { SyncSheet { open = false; go.go(.claude) } }
@@ -105,7 +105,7 @@ struct SyncSheet: View {
             }.multilineTextAlignment(.center).frame(maxWidth: .infinity).animation(.pop, value: y.state)
             VStack(spacing: 0) {
                 Item(t("الإنترنت", "Internet"), icon: y.online ? "wifi" : "wifi.slash", right: { Text(y.online ? t("متصل", "Connected") : t("غير متصل", "Offline")).ui(15, .s, y.online ? C.mint : C.amber) })
-                if y.url != nil { Item(t("بانتظار المزامنة", "Waiting to sync"), icon: "tray.and.arrow.up", right: { Text("\(y.pending)").num(20) }); Item(t("آخر مزامنة", "Last sync"), icon: "clock", last: true, right: { Text(y.last.map { ago($0) } ?? t("ما صارت", "Never")).ui(15, .m, C.dim) }) }
+                if y.url != nil { Item(t("بانتظار المزامنة", "Waiting to sync"), icon: "tray.and.arrow.up", right: { Text(verbatim: "\(y.pending)").num(20) }); Item(t("آخر مزامنة", "Last sync"), icon: "clock", last: true, right: { Text(y.last.map { ago($0) } ?? t("ما صارت", "Never")).ui(15, .m, C.dim) }) }
                 else { Item(t("محفوظ على الجهاز", "Saved on this phone"), icon: "internaldrive", last: true, right: { Text(cnt(Store.shared.workouts.count, .workout)).ui(15, .m, C.dim) }) }
             }.padding(.horizontal, 14).well(20)
             if y.url == nil { Text(t("التطبيق يشتغل كامل بدون إنترنت. إذا تبي Claude يقرأ تمارينك، اربط سيرفرك الخاص.", "The app works fully without internet. If you want Claude to read your workouts, link your own server.")).ui(14, .r, C.dim); Btn(t("ربط السيرفر", "Link a server"), "link", .soft, go: connect) }

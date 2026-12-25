@@ -30,13 +30,13 @@ private struct ExCard: View {
             if let ex {
                 let prev = mode == .routine ? [] : st.last(ex.id, routineId), rpe = s.rpe && mode != .routine && (ex.type.hasReps || ex.type.hasTime)
                 HStack(spacing: 12) {
-                    Button { go.go(.exercise(ex.id)) } label: { HStack(spacing: 12) { Thumb(ex: ex, size: 58); VStack(alignment: .leading, spacing: 1) { Text(exName(ex)).ui(17, .s, C.accentText).lineLimit(2); if let ss = e.ss, let col { Text("\(t("سوبرست", "Superset")) \(letter(ss))").ui(12, .s, col) } else { Text(muscleName(ex.m)).ui(12, .r, C.dim) } }.multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading) }.contentShape(Rectangle()) }.buttonStyle(Press(scale: 0.98))
+                    Button { go.go(.exercise(ex.id)) } label: { HStack(spacing: 12) { Thumb(ex: ex, size: 58); VStack(alignment: .leading, spacing: 1) { Text(exName(ex)).ui(17, .s, C.accentText).lineLimit(2); if let ss = e.ss, let col { Text(verbatim: "\(t("سوبرست", "Superset")) \(letter(ss))").ui(12, .s, col) } else { Text(muscleName(ex.m)).ui(12, .r, C.dim) } }.multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading) }.contentShape(Rectangle()) }.buttonStyle(Press(scale: 0.98))
                     More(t("خيارات التمرين", "Exercise options")) { options(ex) }
                 }.padding(.horizontal, 14)
                 VStack(alignment: .leading, spacing: 8) {
                     if let p = s.pinned[ex.id] { HStack(alignment: .firstTextBaseline, spacing: 6) { Image(systemName: "pin.fill").font(.system(size: 11)).foregroundStyle(C.accentText); Text(p).ui(13) } }
                     HStack(spacing: 2) { TextField(text: Binding(get: { e.note ?? "" }, set: { e.note = $0.isEmpty ? nil : $0 }), axis: .vertical) { Text(t("أضف ملاحظة هنا...", "Add notes here...")).foregroundStyle(C.dim) }.ui(14).lineLimit(1...5).tint(C.accentText); if let n = e.note, let u = link(n) { Link(destination: u) { IconFace(n: "arrow.up.forward.square", c: C.accentText, size: 16) } }; More(t("نوع الملاحظة", "Note type")) { Act(t("ملاحظة مثبتة على التمرين", "Pinned exercise note"), s.pinned[ex.id] == nil ? "pin" : "pin.fill", sub: t("تطلع كل ما تضيف التمرين", "Shows whenever you add this exercise")) { pinNote(ex.id) } } }
-                    Button { sheet = .rest } label: { HStack(spacing: 6) { Image(systemName: "timer").font(.system(size: 14, weight: .bold)); Text("\(t("الراحة", "Rest Timer")): \(restText(e.rest))").font(.ui(14, .m)) }.foregroundStyle(e.rest > 0 ? C.accentText : C.dim).frame(minHeight: 32).contentShape(Rectangle()) }.buttonStyle(Press())
+                    Button { sheet = .rest } label: { HStack(spacing: 6) { Image(systemName: "timer").font(.system(size: 14, weight: .bold)); Text(verbatim: "\(t("الراحة", "Rest Timer")): \(restText(e.rest))").font(.ui(14, .m)) }.foregroundStyle(e.rest > 0 ? C.accentText : C.dim).frame(minHeight: 32).contentShape(Rectangle()) }.buttonStyle(Press())
                 }.padding(.horizontal, 14)
                 header(ex, rpe)
                 VStack(spacing: 2) { ForEach($e.sets) { $q in let i = e.sets.firstIndex { $0.id == q.id } ?? 0; SetRow(q: $q, e: $e, i: i, ex: ex, prev: matchPrev(prev, e.sets, i), mode: mode, rpe: rpe, all: all, jump: jump).transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity)) } }
@@ -96,7 +96,7 @@ private struct SetRow: View {
         Menu { ForEach(SetType.allCases, id: \.self) { x in Pick(t: "\(setLabel(x, max(1, workNumber(e.sets, i))))   \(x.title)", on: q.type == x) { withAnimation(.pop) { q.type = x } } }; Divider(); Act(t("حذف المجموعة", "Remove Set"), "xmark", danger: true, go: del) } label: { Text(setLabel(q.type, workNumber(e.sets, i))).num(18, color(q.type)).frame(width: 40, height: 40).background(done ? .clear : C.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous)) }.accessibilityLabel("\(name): \(q.type.title)")
     }
     @ViewBuilder private var before: some View {
-        if mode != .routine { Button { if let p = prev { q.kg = p.kg; q.reps = p.reps; q.sec = p.sec; q.m = p.m; Buzz.pick() } } label: { Text(prev.map { setText($0, ex) + ($0.rpe.map { " @\(trim($0))" } ?? "") } ?? "-").ui(12, .r, C.dim).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 40).contentShape(Rectangle()) }.buttonStyle(.plain).disabled(prev == nil).accessibilityLabel(t("السابق", "Previous")).accessibilityValue(prev.map { setText($0, ex) } ?? "-") }
+        if mode != .routine { Button { if let p = prev { q.kg = p.kg; q.reps = p.reps; q.sec = p.sec; q.m = p.m; Buzz.pick() } } label: { Text(prev.map { setText($0, ex) + ($0.rpe.map { " @\(trim($0))" } ?? "") } ?? "-").ui(12, .r, C.dim).lineLimit(1).minimumScaleFactor(0.6).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 40).contentShape(Rectangle()) }.buttonStyle(.plain).disabled(prev == nil).accessibilityLabel(t("السابق", "Previous")).accessibilityValue(prev.map { setText($0, ex) } ?? "-") }
     }
     @ViewBuilder private var weight: some View {
         if t_.hasWeight { NumField(v: q.kg.map(u.from), ph: prev?.kg.map { trim(u.from($0)) }, label: "\(name) \(t("الوزن", "weight"))", clear: done) { q.kg = $0.map(u.toKg) } focus: { on in Typing.shared.f = on && ex.eq == "barbell" && st.settings.plateCalc ? .init(ex: ex, kg: q.kg ?? prev?.kg) { q.kg = $0 } : nil } }
@@ -105,7 +105,7 @@ private struct SetRow: View {
         if t_.hasDist { let near = t_ == .short_distance_weight; NumField(v: q.m.map { near ? $0 : toD($0) }, ph: prev?.m.map { trim(near ? $0 : toD($0)) }, label: "\(name) \(t("المسافة", "distance"))", clear: done) { q.m = $0.map { near ? $0 : fromD($0) } } }
     }
     @ViewBuilder private var repsCol: some View {
-        if t_.hasReps { if mode == .routine && q.repsMax != nil { HStack(spacing: 4) { NumField(v: q.reps.map(Double.init), int: true, label: "\(name) \(t("من", "from"))") { q.reps = $0.map { Int($0) } }; Text("-").ui(14, .m, C.dim); NumField(v: q.repsMax.map(Double.init), int: true, label: "\(name) \(t("إلى", "to"))") { q.repsMax = Int($0 ?? 0) } }.frame(maxWidth: .infinity) } else { NumField(v: q.reps.map(Double.init), ph: q.hint ?? prev?.reps.map(String.init), int: true, label: "\(name) \(t("التكرارات", "reps"))", clear: done) { q.reps = $0.map { Int($0) } }.focused($reps) } }
+        if t_.hasReps { if mode == .routine && q.repsMax != nil { HStack(spacing: 4) { NumField(v: q.reps.map(Double.init), int: true, label: "\(name) \(t("من", "from"))") { q.reps = $0.map { Int($0) } }; Text(verbatim: "-").ui(14, .m, C.dim); NumField(v: q.repsMax.map(Double.init), int: true, label: "\(name) \(t("إلى", "to"))") { q.repsMax = Int($0 ?? 0) } }.frame(maxWidth: .infinity) } else { NumField(v: q.reps.map(Double.init), ph: q.hint ?? prev?.reps.map(String.init), int: true, label: "\(name) \(t("التكرارات", "reps"))", clear: done) { q.reps = $0.map { Int($0) } }.focused($reps) } }
     }
     @ViewBuilder private var time: some View {
         if t_.hasTime { TimeCell(v: $q.sec, ph: prev?.sec, live: mode == .live && !q.isDone, label: "\(name) \(t("الوقت", "time"))", clear: done) }
@@ -139,7 +139,7 @@ struct NumField: View {
         return r.fill(clear ? Color.clear : C.raised).overlay { if f { r.strokeBorder(C.accent, lineWidth: 2) } }
     }
     private var field: some View {
-        TextField(text: $x) { Text(ph ?? "").foregroundStyle(C.dim.opacity(0.8)) }.num(19).multilineTextAlignment(.center).keyboardType(int ? .numberPad : .decimalPad).focused($f).tint(C.accentText)
+        TextField(text: $x) { Text(ph ?? "-").foregroundStyle(C.dim.opacity(0.8)) }.num(19).multilineTextAlignment(.center).keyboardType(int ? .numberPad : .decimalPad).focused($f).tint(C.accentText)
     }
     var body: some View {
         field.frame(maxWidth: .infinity).frame(height: 40).background { box }.accessibilityLabel(label)

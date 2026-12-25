@@ -34,7 +34,7 @@ struct WarmupSheet: View {
         let s = Store.shared.settings, want = number(txt) ?? 0, step = u == .lb ? 5 : ex.eq == "dumbbell" ? s.dbRound : s.plateRound, bar = ex.eq == "barbell" ? u.from(s.barFor[ex.id] ?? s.bar) : 0, r = warmups(want, s.warmupSets, step: step, bar: bar)
         SheetBody(t("حاسبة الإحماء", "Warm Up Calculator"), spacing: 12) {
             Field(t("وزن العمل (\(u.label))", "Working weight (\(u.label))"), $txt, size: 22, w: .s, keys: .decimalPad)
-            if want > 0 { ForEach(Array(r.enumerated()), id: \.offset) { i, x in HStack { Text("\(s.warmupSets[i].pct)%").ui(15, .m, C.dim); Spacer(); Text("\(trim(x.w)) \(u.label) × \(x.reps)").num(20) }.padding(14).well().appear(i) } }
+            if want > 0 { ForEach(Array(r.enumerated()), id: \.offset) { i, x in HStack { Text(verbatim: "\(s.warmupSets[i].pct)%").ui(15, .m, C.dim); Spacer(); Text(verbatim: "\(trim(x.w)) \(u.label) × \(x.reps)").num(20) }.padding(14).well().appear(i) } }
             Btn(t("أضف مجموعات الإحماء", "Insert Warmup Sets")) { ok(r.map { WSet(type: .warmup, kg: u.toKg($0.w), reps: $0.reps) }); out() }.disabled(want <= 0)
         }
     }

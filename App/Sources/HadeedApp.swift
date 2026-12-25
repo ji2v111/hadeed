@@ -17,7 +17,6 @@ import SwiftUI
         let title: [NSAttributedString.Key: Any] = [.font: f(.s, 17), .foregroundColor: UIColor(C.text)], large: [NSAttributedString.Key: Any] = [.font: f(.b, 31), .foregroundColor: UIColor(C.text)]
         let clear = UINavigationBarAppearance(); clear.configureWithTransparentBackground(); clear.titleTextAttributes = title; clear.largeTitleTextAttributes = large
         let blur = UINavigationBarAppearance(); blur.configureWithDefaultBackground(); blur.backgroundEffect = UIBlurEffect(style: .systemThinMaterial); blur.backgroundColor = UIColor(C.bg).withAlphaComponent(0.55); blur.shadowColor = .clear; blur.titleTextAttributes = title; blur.largeTitleTextAttributes = large
-        for a in [clear, blur] { a.backButtonAppearance.normal.titleTextAttributes = [.font: f(.m, 1), .foregroundColor: UIColor.clear] }
         let n = UINavigationBar.appearance(); n.standardAppearance = blur; n.compactAppearance = blur; n.scrollEdgeAppearance = clear; n.tintColor = UIColor(C.accentText)
         side()
     }
@@ -25,6 +24,9 @@ import SwiftUI
     static func side() { let s: UISemanticContentAttribute = isAr ? .forceRightToLeft : .forceLeftToRight; UIView.appearance().semanticContentAttribute = s; UINavigationBar.appearance().semanticContentAttribute = s; UserDefaults.standard.set([isAr ? "ar" : "en"], forKey: "AppleLanguages") }
     static func theme(_ m: ThemeMode) { for w in Ask.scene?.windows ?? [] { UIView.transition(with: w, duration: 0.35, options: .transitionCrossDissolve) { w.overrideUserInterfaceStyle = m == .dark ? .dark : m == .light ? .light : .unspecified } } }
 }
+
+/// The back button is only its arrow, without the name of the page before.
+extension UINavigationController { override open func viewWillLayoutSubviews() { super.viewWillLayoutSubviews(); navigationBar.items?.forEach { if $0.backButtonDisplayMode != .minimal { $0.backButtonDisplayMode = .minimal } } } }
 
 struct Root: View {
     @State private var store = Store.shared; @Environment(\.scenePhase) private var phase
@@ -47,8 +49,8 @@ struct Welcome: View {
             Spacer(minLength: 10)
             Stage(ex: Library.byName["Clean and Jerk"] ?? Library.byName["Deadlift (Barbell)"] ?? Library.all.first { $0.pop != nil }, height: 330).scaleEffect(on ? 1 : 0.8).opacity(on ? 1 : 0)
             Spacer(minLength: 10)
-            VStack(spacing: 2) { Text("حديد").font(.ui(50, .b)).foregroundStyle(C.text); Text("Hadeed").ui(20, .m, C.dim) }.offset(y: on ? 0 : 24).opacity(on ? 1 : 0)
-            VStack(spacing: 4) { Text("اختر اللغة").ui(17, .m); Text("Choose your language").ui(15, .r, C.dim) }.padding(.top, 26).opacity(on ? 1 : 0)
+            VStack(spacing: 2) { Text(verbatim: "حديد").font(.ui(50, .b)).foregroundStyle(C.text); Text(verbatim: "Hadeed").ui(20, .m, C.dim) }.offset(y: on ? 0 : 24).opacity(on ? 1 : 0)
+            VStack(spacing: 4) { Text(verbatim: "اختر اللغة").ui(17, .m); Text(verbatim: "Choose your language").ui(15, .r, C.dim) }.padding(.top, 26).opacity(on ? 1 : 0)
             VStack(spacing: 10) { pick("العربية", .ar, .main); pick("English", .en, .soft) }.padding(.top, 16).offset(y: on ? 0 : 40).opacity(on ? 1 : 0)
         }.padding(.horizontal, 24).padding(.bottom, 20).background { Backdrop() }.onAppear { withAnimation(.spring(response: 0.9, dampingFraction: 0.8)) { on = true } }
     }

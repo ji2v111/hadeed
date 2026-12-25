@@ -20,7 +20,7 @@ extension Font {
     static func num(_ size: CGFloat, _ w: Font.Weight = .bold) -> Font { .system(size: size, weight: w).width(.condensed).monospacedDigit() }
 }
 extension View {
-    func ui(_ s: CGFloat, _ w: Wt = .r, _ c: Color = C.text) -> some View { font(.ui(s, w)).foregroundStyle(c) }
+    func ui(_ s: CGFloat, _ w: Wt = .r, _ c: Color = C.text) -> some View { font(.ui(s, w)).foregroundStyle(c).padding(.vertical, isAr ? s * 0.05 : 0) }
     func num(_ s: CGFloat, _ c: Color = C.text, _ w: Font.Weight = .bold) -> some View { font(.num(s, w)).foregroundStyle(c) }
 }
 extension Animation { static let pop = Animation.spring(response: 0.38, dampingFraction: 0.78), soft = Animation.spring(response: 0.5, dampingFraction: 0.9) }

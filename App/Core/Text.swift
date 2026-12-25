@@ -55,7 +55,7 @@ extension MeasureKey {
 
 /* ---------- time ---------- */
 func clock(_ s: Int) -> String { let h = s / 3600, m = s % 3600 / 60, x = s % 60; return h > 0 ? String(format: "%d:%02d:%02d", h, m, x) : String(format: "%d:%02d", m, x) }
-func human(_ s: Double) -> String { let n = Int(s), h = n / 3600, m = n % 3600 / 60; return h > 0 ? "\(h)\(t("س", "h")) \(m)\(t("د", "min"))" : m > 0 ? "\(m)\(t("د", "min"))" : n > 0 ? "\(n)\(t("ث", "s"))" : "0\(t("د", "min"))" }
+func human(_ s: Double) -> String { let n = Int(s), h = n / 3600, m = n % 3600 / 60; return h > 0 && m == 0 ? "\(h)\(t("س", "h"))" : h > 0 ? "\(h)\(t("س", "h")) \(m)\(t("د", "min"))" : m > 0 ? "\(m)\(t("د", "min"))" : n > 0 ? "\(n)\(t("ث", "s"))" : "0\(t("د", "min"))" }
 func restText(_ s: Int) -> String { s == 0 ? t("مطفأ", "Off") : clock(s) }
 private let mA = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"], mE = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 private let dA = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"], dE = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], dS = ["أحد", "اثن", "ثلا", "أرب", "خمي", "جمع", "سبت"]

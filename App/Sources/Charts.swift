@@ -14,8 +14,8 @@ struct Bars: View {
     private var s: Int? { sel.map { min(max(Int($0.rounded()), 0), d.count - 1) } }
     private func color(_ i: Int) -> Color { guard let k = s ?? hi else { return C.accent }; return k == i ? C.accent : C.accent.opacity(0.38) }
     @ChartContentBuilder private func bar(_ p: Pt) -> some ChartContent {
-        let x = Double(p.id), y: Double = on ? p.v : 0, w: CGFloat = d.count > 30 ? 0.7 : 0.58
-        BarMark(x: .value("x", x), y: .value("y", y), width: .ratio(w)).cornerRadius(5).foregroundStyle(color(p.id))
+        let x = Double(p.id), y: Double = on ? p.v : 0, w: Double = d.count > 30 ? 0.35 : 0.29
+        RectangleMark(xStart: .value("x", x - w), xEnd: .value("x", x + w), yStart: .value("y", 0.0), yEnd: .value("y", y)).cornerRadius(5).foregroundStyle(color(p.id))
     }
     @ChartContentBuilder private func mark(_ i: Int) -> some ChartContent {
         RuleMark(x: .value("x", Double(i))).foregroundStyle(Color.clear).annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) { Tip(v: fmt(d[i].v), l: d[i].tip ?? d[i].label) }
@@ -115,11 +115,11 @@ struct MonthGrid: View {
     var month: Date; var has: Set<String>; var title = true; var tap: ((Date, Bool) -> Void)? = nil
     var body: some View {
         let f = Store.shared.settings.firstDay, off = (weekday(month) - f + 7) % 7, n = cal.range(of: .day, in: .month, for: month)!.count, today = dayKey(Date()), now = Date()
-        VStack(alignment: .leading, spacing: 8) { if title { Text("\(monthName(monthOf(month))) \(String(yearOf(month)))").ui(17, .s) }
+        VStack(alignment: .leading, spacing: 8) { if title { Text(verbatim: "\(monthName(monthOf(month))) \(String(yearOf(month)))").ui(17, .s) }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 6) {
                 ForEach(0..<7, id: \.self) { Text(dayShort(($0 + f) % 7)).ui(11, .m, C.dim) }; ForEach(0..<off, id: \.self) { Color.clear.frame(height: 1).id("o\($0)") }
                 ForEach(0..<n, id: \.self) { i in let d = addDays(month, i), k = dayKey(d), on = has.contains(k), later = d > now
-                    Button { tap?(d, on) } label: { Text("\(i + 1)").num(17, on ? C.on : later ? C.dim.opacity(0.45) : C.text).frame(width: 38, height: 38).background { if on { Circle().fill(C.accent) } else if k == today { Circle().strokeBorder(C.accent, lineWidth: 2) } }.contentShape(Circle()) }.buttonStyle(Press(scale: 0.85)).disabled(tap == nil || later).accessibilityLabel("\(i + 1) \(monthName(monthOf(d)))\(on ? ", " + t("تمرّنت", "trained") : "")") }
+                    Button { tap?(d, on) } label: { Text(verbatim: "\(i + 1)").num(17, on ? C.on : later ? C.dim.opacity(0.45) : C.text).frame(width: 38, height: 38).background { if on { Circle().fill(C.accent) } else if k == today { Circle().strokeBorder(C.accent, lineWidth: 2) } }.contentShape(Circle()) }.buttonStyle(Press(scale: 0.85)).disabled(tap == nil || later).accessibilityLabel("\(i + 1) \(monthName(monthOf(d)))\(on ? ", " + t("تمرّنت", "trained") : "")") }
             } }
     }
 }
