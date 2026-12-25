@@ -1,0 +1,24 @@
+name: iOS
+on:
+  push: { branches: [main], paths: ["App/**", ".github/workflows/ios.yml"] }
+  workflow_dispatch:
+concurrency: { group: ios, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          xcodebuild -version; xcrun simctl list devices available | grep -i iphone | head -8
+          brew install xcodegen >/dev/null
+          cd App && xcodegen
+      - name: IPA
+        run: |
+          set -o pipefail; cd App
+          xcodebuild -project Hadeed.xcodeproj -scheme Hadeed -configuration Release -sdk iphoneos -derivedDataPath DD build 2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD" | sort -u | head -80
+          mkdir -p Payload && cp -R DD/Build/Products/Release-iphoneos/Hadeed.app Payload/ && zip -qry Hadeed.ipa Payload && ls -la Hadeed.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: Hadeed-ipa, path: App/Hadeed.ipa }

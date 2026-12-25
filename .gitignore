@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.dev.vars
+figure/build/
+figure/body.npz
+figure/out/
+*.xcodeproj
+DerivedData/
+.build/
+.DS_Store
