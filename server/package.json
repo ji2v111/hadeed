@@ -1,9 +1,10 @@
 {
-  "name": "hadeed-connector",
-  "version": "1.0.0",
+  "name": "hadeed-server",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "cd ../web && npm ci && npm run build",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",

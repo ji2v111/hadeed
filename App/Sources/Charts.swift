@@ -4,9 +4,9 @@ import Charts
 struct Pt: Identifiable { var id: Int; var label: String; var v: Double; var tip: String? = nil }
 private struct Tip: View { var v: String; var l: String; var body: some View { VStack(alignment: .leading, spacing: 0) { Text(v).num(18); Text(l).ui(11, .r, C.dim) }.padding(.horizontal, 10).padding(.vertical, 6).background(C.raised, in: RoundedRectangle(cornerRadius: 11, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(C.line)) } }
 func short(_ n: Double) -> String { abs(n) >= 1e6 ? trim(rnd(n / 1e6, 1)) + "M" : abs(n) >= 1000 ? trim(rnd(n / 1000, 1)) + "k" : trim(rnd(n, 1)) }
-private struct Axis: ViewModifier { var n: Int; var labels: [String]; var tick: (Double) -> String
+private struct Axis: ViewModifier { var n: Int; var labels: [String]; var tick: (Double) -> String; var line = false
     func body(content: Content) -> some View { let long = (labels.map(\.count).max() ?? 0) > 5, step = max(1, Int((Double(n) / (long ? 3.5 : 6)).rounded(.up))), at = Array(stride(from: n - 1, through: 0, by: -step))
-        content.chartXAxis { AxisMarks(values: at.map(Double.init)) { v in AxisValueLabel(anchor: .top, collisionResolution: .disabled) { if let i = v.as(Double.self), labels.indices.contains(Int(i)) { Text(labels[Int(i)]).ui(10, .m, C.dim) } } } }
+        content.chartXAxis { AxisMarks(values: at.map(Double.init)) { v in AxisValueLabel(anchor: line && v.as(Double.self) == 0 ? .topLeading : .top, collisionResolution: .disabled) { if let i = v.as(Double.self), labels.indices.contains(Int(i)) { Text(labels[Int(i)]).ui(10, .m, C.dim) } } } }
             .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { v in AxisGridLine().foregroundStyle(C.line.opacity(0.6)); AxisValueLabel { if let d = v.as(Double.self) { Text(tick(d)).ui(10, .m, C.dim) } } } }
             .environment(\.layoutDirection, .leftToRight) } }
 struct Bars: View {
@@ -63,7 +63,7 @@ struct Lines: View {
     var body: some View {
         let r = range, one = labels.count == 1, x0: Double = one ? -0.5 : -0.15, x1: Double = Double(max(labels.count - 1, 0)) + (one ? 0.5 : 0.15)
         VStack(alignment: .leading, spacing: 8) {
-            chart(r.lo).chartXScale(domain: x0...x1).chartYScale(domain: r.lo...r.hi).chartXSelection(value: $sel).modifier(Axis(n: labels.count, labels: labels, tick: short)).chartLegend(.hidden).frame(height: h)
+            chart(r.lo).chartXScale(domain: x0...x1).chartYScale(domain: r.lo...r.hi).chartXSelection(value: $sel).modifier(Axis(n: labels.count, labels: labels, tick: short, line: true)).chartLegend(.hidden).frame(height: h)
                 .mask(alignment: .leading) { reveal }
                 .onAppear { withAnimation(.easeOut(duration: 0.8).delay(0.15)) { on = true } }.sensoryFeedback(.selection, trigger: i)
             if s.count > 1 { legend }
