@@ -1,0 +1,8 @@
+/** One IndexedDB store: `h:<collection>:<id>` for records, `h:settings` etc., `m:<id>` for photos and videos. */
+let db: Promise<IDBDatabase> | null = null;
+const open = () => (db ??= new Promise((ok, no) => { const r = indexedDB.open('hadeed', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => { r.result.onclose = () => { db = null; }; r.result.onversionchange = () => { r.result.close(); db = null; }; ok(r.result); }; r.onerror = () => { db = null; no(r.error); }; }));
+const run = async <T,>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T> => { const d = await open(); return new Promise((ok, no) => { const x = d.transaction('kv', mode), q = f(x.objectStore('kv')); x.oncomplete = () => ok(q ? q.result : undefined as T); x.onerror = x.onabort = () => no(x.error ?? new Error('aborted')); }); };
+export const getItem = <T,>(k: string) => run<T | undefined>('readonly', s => s.get(k));
+export const write = (sets: [string, unknown][], dels: string[] = []) => run<void>('readwrite', s => { for (const [k, v] of sets) s.put(v, k); for (const k of dels) s.delete(k); });
+export async function entries(prefix: string): Promise<[string, unknown][]> { const r = IDBKeyRange.bound(prefix, prefix + '\uffff'), d = await open(); return new Promise((ok, no) => { const x = d.transaction('kv'), s = x.objectStore('kv'), k = s.getAllKeys(r), v = s.getAll(r); x.oncomplete = () => ok(k.result.map((n, i) => [String(n), v.result[i]])); x.onerror = () => no(x.error); }); }
+export const clearAll = () => run<void>('readwrite', s => { s.clear(); });

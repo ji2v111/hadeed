@@ -17,7 +17,7 @@ async function authorize(req: Request, env: Env): Promise<Response> {
     throw e;
   }
 }
-const main = { async fetch(req: Request, env: Env): Promise<Response> { const p = new URL(req.url).pathname; if (p === '/sync') return sync(req, env); if (p === '/authorize') return authorize(req, env); if (p === '/server') return html(messagePage('سيرفر حديد شغّال', !env.APP_KEY || env.APP_KEY.length < 20 ? 'باقي تضيف المفتاح APP_KEY (20 حرف أو أكثر).' : 'حط هذا الرابط في التطبيق: الإعدادات، ثم كونيكتر Claude.')); return new Response('Not found', { status: 404 }); } };
+const main = { async fetch(req: Request, env: Env): Promise<Response> { const p = new URL(req.url).pathname; if (p === '/sync') return sync(req, env); if (p === '/authorize') return authorize(req, env); if (p === '/server') return html(messagePage('سيرفر حديد شغّال', !env.APP_KEY || env.APP_KEY.length < 20 ? 'باقي تضيف المفتاح APP_KEY (20 حرف أو أكثر).' : 'حط هذا الرابط في التطبيق: الإعدادات، ثم إعدادات متقدمة، ثم كونيكتر Claude.')); return new Response('Not found', { status: 404 }); } };
 const mcp = { async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> { const scope = (ctx as unknown as { auth: { scope: string[] } }).auth.scope; const s = server(env, scope), t = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true }); await s.connect(t); return t.handleRequest(req); } };
 /** The address is only known at request time, so there is one provider per origin. */
 const made = new Map<string, OAuthProvider<Env>>();

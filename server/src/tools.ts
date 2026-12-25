@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'; import { z } from 'zod';
-import data from '../../src/data/exercises.json'; import type { Exercise, Folder, Measure, Routine, WEx, Workout, WSet } from '../../src/lib/types'; import { cleanSupersets, computeRecords, dayKey, hasTime, muscleSets, restDays, round, sessionMetric, PRS, streakWeeks, totals, uid, weekStart, type ExMap } from '../../src/lib/calc';
+import data from '../../App/Resources/data/exercises.json'; import type { Exercise, Folder, Measure, Routine, WEx, Workout, WSet } from '../../web/src/lib/types'; import { cleanSupersets, computeRecords, dayKey, hasTime, muscleSets, restDays, round, sessionMetric, PRS, streakWeeks, totals, uid, weekStart, type ExMap } from '../../web/src/lib/calc';
 import { all, init, meta, write, type Prefs } from './db'; import { READ, WRITE, type Env } from './env';
 const LIB = data as unknown as Exercise[];
 /** Shifts a moment so that UTC getters (all a Worker has) read as the person's local clock. */

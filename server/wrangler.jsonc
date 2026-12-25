@@ -5,8 +5,8 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": true,
-  // The app itself, built with `npm run build:web` in the project root.
-  "assets": { "directory": "app", "not_found_handling": "single-page-application", "run_worker_first": ["/sync", "/mcp", "/mcp/*", "/authorize", "/oauth/*", "/.well-known/*", "/server"] },
+  // The web app, built with `npm run build` in ../web.
+  "assets": { "directory": "../web/dist", "not_found_handling": "single-page-application", "run_worker_first": ["/sync", "/mcp", "/mcp/*", "/authorize", "/oauth/*", "/.well-known/*", "/server"] },
   "observability": { "enabled": false },
   // Created automatically on the first deploy.
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],

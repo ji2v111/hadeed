@@ -14,3 +14,4 @@ Payload/
 *.ipa
 shots/
 Info.plist
+dist/
