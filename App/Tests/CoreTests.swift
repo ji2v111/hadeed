@@ -114,3 +114,21 @@ final class CoreTests: XCTestCase {
     func testWrongKey() async { let (_, y) = make(FakeServer()); let e = await y.link("a.dev", "nope"), f = await y.link("http://a.dev", "secret"); XCTAssertEqual(e, .key); XCTAssertEqual(f, .url); XCTAssertEqual(y.state, .unlinked) }
     func testLargeHistoryIsSentInParts() async { let srv = FakeServer(); let (st, y) = make(srv); for i in 0..<400 { st.put(w(Double(i), [s(1, 1)])) }; _ = await y.link("a.dev", "secret"); await until("sync") { y.state == .synced }; XCTAssertEqual(srv.rows.count, 400) }
 }
+
+/// The app's own sync code against the real Worker: HADEED_SERVER=http://localhost:8791 HADEED_KEY=... swift test
+@MainActor final class WorkerTests: XCTestCase {
+    func testRealWorker() async throws {
+        let v = ProcessInfo.processInfo.environment; guard let u = v["HADEED_SERVER"], let key = v["HADEED_KEY"] else { throw XCTSkip("no server given") }
+        func device() -> (Store, Syncer) { let st = Store(dir: tmp()); let y = Syncer(store: st, key: nil); y.settle = 0.05; return (st, y) }
+        let (a, x) = device(), (b, y) = device(); let bad = await x.link(u, "wrong"); XCTAssertEqual(bad, .key)
+        let t0 = nowMs(); let set = WSet(kg: 82.5, reps: 7, rpe: 8.5, done: true); let done = Workout(title: "دفع", start: t0 - 864e5, dur: 3600, exs: [WEx(exId: "Bench", rest: 90, sets: [set])]); a.put(done); var secret = done; secret.id = uid(); secret.title = "hidden"; secret.isPrivate = true; a.put(secret)
+        let e = await x.link(u, key); XCTAssertNil(e); let first = await x.sync(); XCTAssert(first); XCTAssertEqual(x.state, .synced)
+        // Another device receives it, changes it, and the change comes back.
+        let e2 = await y.link(u, key); XCTAssertNil(e2); _ = await y.sync(); XCTAssertEqual(b.workouts[done.id]?.exs[0].sets[0].kg, 82.5); XCTAssertEqual(b.workouts[done.id]?.exs[0].sets[0].rpe, 8.5); XCTAssertNil(b.workouts[secret.id])
+        b.put(Routine(id: "r1", title: "from b", exs: [WEx(exId: "Bench", rest: 90, sets: [WSet(reps: 8, repsMax: 10)])])); _ = await y.sync(); for _ in 0..<50 where a.routines["r1"] == nil { _ = await x.sync(); try await Task.sleep(nanoseconds: 20_000_000) }; XCTAssertEqual(a.routines["r1"]?.exs[0].sets[0].repsMax, 10)
+        a.del(.routines, "r1"); _ = await x.sync()
+        // A round already on its way may miss the deletion; the next one brings it.
+        for _ in 0..<50 where b.routines["r1"] != nil { _ = await y.sync(); try await Task.sleep(nanoseconds: 20_000_000) }; XCTAssertNil(b.routines["r1"])
+        let gone = await x.eraseServer(); XCTAssert(gone)
+    }
+}

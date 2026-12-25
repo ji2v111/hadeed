@@ -24,3 +24,5 @@ extension View {
     func num(_ s: CGFloat, _ c: Color = C.text, _ w: Font.Weight = .bold) -> some View { font(.num(s, w)).foregroundStyle(c) }
 }
 extension Animation { static let pop = Animation.spring(response: 0.38, dampingFraction: 0.78), soft = Animation.spring(response: 0.5, dampingFraction: 0.9) }
+/// `num` as in numerals above hides the parser of the same name inside views.
+func number(_ s: String?) -> Double? { num(s) }

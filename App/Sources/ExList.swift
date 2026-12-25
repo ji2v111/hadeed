@@ -83,20 +83,38 @@ private struct SetRow: View {
     @Binding var q: WSet; @Binding var e: WEx; var i: Int; var ex: Exercise; var prev: WSet?; var mode: Mode; var rpe: Bool; var all: [WEx]; var jump: (String) -> Void
     private let st = Store.shared; @State private var effort = false; @State private var popped = 0; @FocusState private var reps: Bool
     var body: some View {
-        let u = unitOf(ex.id), t_ = ex.type, done = q.isDone && mode == .live, name = "\(t("مجموعة", "Set")) \(i + 1)"
-        HStack(spacing: 6) {
-            Menu { ForEach(SetType.allCases, id: \.self) { x in Pick(t: "\(setLabel(x, max(1, workNumber(e.sets, i))))   \(x.title)", on: q.type == x) { withAnimation(.pop) { q.type = x } } }; Divider(); Act(t("حذف المجموعة", "Remove Set"), "xmark", danger: true, go: del) } label: { Text(setLabel(q.type, workNumber(e.sets, i))).num(18, color(q.type)).frame(width: 40, height: 40).background(done ? .clear : C.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous)) }.accessibilityLabel("\(name): \(q.type.title)")
-            if mode != .routine { Button { if let p = prev { q.kg = p.kg; q.reps = p.reps; q.sec = p.sec; q.m = p.m; Buzz.pick() } } label: { Text(prev.map { setText($0, ex) + ($0.rpe.map { " @\(trim($0))" } ?? "") } ?? "-").ui(12, .r, C.dim).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 40).contentShape(Rectangle()) }.buttonStyle(.plain).disabled(prev == nil).accessibilityLabel(t("السابق", "Previous")).accessibilityValue(prev.map { setText($0, ex) } ?? "-") }
-            if t_.hasWeight { NumField(v: q.kg.map(u.from), ph: prev?.kg.map { trim(u.from($0)) }, label: "\(name) \(t("الوزن", "weight"))", clear: done) { q.kg = $0.map(u.toKg) } focus: { on in Typing.shared.f = on && ex.eq == "barbell" && st.settings.plateCalc ? .init(ex: ex, kg: q.kg ?? prev?.kg) { q.kg = $0 } : nil } }
-            if t_.hasDist { let near = t_ == .short_distance_weight; NumField(v: q.m.map { near ? $0 : toD($0) }, ph: prev?.m.map { trim(near ? $0 : toD($0)) }, label: "\(name) \(t("المسافة", "distance"))", clear: done) { q.m = $0.map { near ? $0 : fromD($0) } } }
-            if t_.hasReps { if mode == .routine && q.repsMax != nil { HStack(spacing: 4) { NumField(v: q.reps.map(Double.init), int: true, label: "\(name) \(t("من", "from"))") { q.reps = $0.map { Int($0) } }; Text("-").ui(14, .m, C.dim); NumField(v: q.repsMax.map(Double.init), int: true, label: "\(name) \(t("إلى", "to"))") { q.repsMax = Int($0 ?? 0) } }.frame(maxWidth: .infinity) } else { NumField(v: q.reps.map(Double.init), ph: q.hint ?? prev?.reps.map(String.init), int: true, label: "\(name) \(t("التكرارات", "reps"))", clear: done) { q.reps = $0.map { Int($0) } }.focused($reps) } }
-            if t_.hasTime { TimeCell(v: $q.sec, ph: prev?.sec, live: mode == .live && !q.isDone, label: "\(name) \(t("الوقت", "time"))", clear: done) }
-            if rpe { Button { effort = true } label: { Text(q.rpe.map(trim) ?? "-").num(16, q.rpe == nil ? C.dim : C.text).frame(width: 42, height: 40).background(done ? .clear : C.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous)) }.buttonStyle(Press()).accessibilityLabel("\(name) RPE") }
-            if mode == .live { Button(action: tick) { Image(systemName: "checkmark").font(.system(size: 17, weight: .black)).foregroundStyle(q.isDone ? Color(UIColor(0x04261A)) : C.dim).frame(width: 44, height: 40).background(q.isDone ? Color(UIColor(0x46D3A4)) : C.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).keyframeAnimator(initialValue: 1.0, trigger: popped) { v, s in v.scaleEffect(s) } keyframes: { _ in SpringKeyframe(1.32, duration: 0.12); SpringKeyframe(1, duration: 0.3, spring: .bouncy) } }.buttonStyle(.plain).accessibilityLabel("\(name) \(t("تمت", "complete"))").accessibilityAddTraits(q.isDone ? .isSelected : []) }
-        }
+        HStack(spacing: 6) { kind; before; weight; dist; repsCol; time; effortCol; check }
         .padding(.horizontal, 12).padding(.vertical, 4)
         .background(alignment: .leading) { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(C.mintBg).padding(.horizontal, 6).scaleEffect(x: done ? 1 : 0.02, anchor: isAr ? .leading : .trailing).opacity(done ? 1 : 0) }
         .animation(.pop, value: done).swipeDelete(del).sheet(isPresented: $effort) { RPEPick(v: q.rpe) { q.rpe = $0 } }
+    }
+    private var u: WUnit { unitOf(ex.id) }
+    private var t_: ExType { ex.type }
+    private var done: Bool { q.isDone && mode == .live }
+    private var name: String { "\(t("مجموعة", "Set")) \(i + 1)" }
+    @ViewBuilder private var kind: some View {
+        Menu { ForEach(SetType.allCases, id: \.self) { x in Pick(t: "\(setLabel(x, max(1, workNumber(e.sets, i))))   \(x.title)", on: q.type == x) { withAnimation(.pop) { q.type = x } } }; Divider(); Act(t("حذف المجموعة", "Remove Set"), "xmark", danger: true, go: del) } label: { Text(setLabel(q.type, workNumber(e.sets, i))).num(18, color(q.type)).frame(width: 40, height: 40).background(done ? .clear : C.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous)) }.accessibilityLabel("\(name): \(q.type.title)")
+    }
+    @ViewBuilder private var before: some View {
+        if mode != .routine { Button { if let p = prev { q.kg = p.kg; q.reps = p.reps; q.sec = p.sec; q.m = p.m; Buzz.pick() } } label: { Text(prev.map { setText($0, ex) + ($0.rpe.map { " @\(trim($0))" } ?? "") } ?? "-").ui(12, .r, C.dim).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 40).contentShape(Rectangle()) }.buttonStyle(.plain).disabled(prev == nil).accessibilityLabel(t("السابق", "Previous")).accessibilityValue(prev.map { setText($0, ex) } ?? "-") }
+    }
+    @ViewBuilder private var weight: some View {
+        if t_.hasWeight { NumField(v: q.kg.map(u.from), ph: prev?.kg.map { trim(u.from($0)) }, label: "\(name) \(t("الوزن", "weight"))", clear: done) { q.kg = $0.map(u.toKg) } focus: { on in Typing.shared.f = on && ex.eq == "barbell" && st.settings.plateCalc ? .init(ex: ex, kg: q.kg ?? prev?.kg) { q.kg = $0 } : nil } }
+    }
+    @ViewBuilder private var dist: some View {
+        if t_.hasDist { let near = t_ == .short_distance_weight; NumField(v: q.m.map { near ? $0 : toD($0) }, ph: prev?.m.map { trim(near ? $0 : toD($0)) }, label: "\(name) \(t("المسافة", "distance"))", clear: done) { q.m = $0.map { near ? $0 : fromD($0) } } }
+    }
+    @ViewBuilder private var repsCol: some View {
+        if t_.hasReps { if mode == .routine && q.repsMax != nil { HStack(spacing: 4) { NumField(v: q.reps.map(Double.init), int: true, label: "\(name) \(t("من", "from"))") { q.reps = $0.map { Int($0) } }; Text("-").ui(14, .m, C.dim); NumField(v: q.repsMax.map(Double.init), int: true, label: "\(name) \(t("إلى", "to"))") { q.repsMax = Int($0 ?? 0) } }.frame(maxWidth: .infinity) } else { NumField(v: q.reps.map(Double.init), ph: q.hint ?? prev?.reps.map(String.init), int: true, label: "\(name) \(t("التكرارات", "reps"))", clear: done) { q.reps = $0.map { Int($0) } }.focused($reps) } }
+    }
+    @ViewBuilder private var time: some View {
+        if t_.hasTime { TimeCell(v: $q.sec, ph: prev?.sec, live: mode == .live && !q.isDone, label: "\(name) \(t("الوقت", "time"))", clear: done) }
+    }
+    @ViewBuilder private var effortCol: some View {
+        if rpe { Button { effort = true } label: { Text(q.rpe.map(trim) ?? "-").num(16, q.rpe == nil ? C.dim : C.text).frame(width: 42, height: 40).background(done ? .clear : C.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous)) }.buttonStyle(Press()).accessibilityLabel("\(name) RPE") }
+    }
+    @ViewBuilder private var check: some View {
+        if mode == .live { Button(action: tick) { Image(systemName: "checkmark").font(.system(size: 17, weight: .black)).foregroundStyle(q.isDone ? Color(UIColor(0x04261A)) : C.dim).frame(width: 44, height: 40).background(q.isDone ? Color(UIColor(0x46D3A4)) : C.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).keyframeAnimator(initialValue: 1.0, trigger: popped) { v, s in v.scaleEffect(s) } keyframes: { _ in SpringKeyframe(1.32, duration: 0.12); SpringKeyframe(1, duration: 0.3, spring: .bouncy) } }.buttonStyle(.plain).accessibilityLabel("\(name) \(t("تمت", "complete"))").accessibilityAddTraits(q.isDone ? .isSelected : []) }
     }
     private func color(_ x: SetType) -> Color { x == .warmup ? C.amber : x == .dropset ? C.blue : x == .failure ? C.red : C.text }
     private func del() { withAnimation(.pop) { e.sets.removeAll { $0.id == q.id } } }
@@ -116,12 +134,27 @@ struct NumField: View {
     var v: Double?; var ph: String? = nil; var int = false; var label: String; var clear = false; var on: (Double?) -> Void; var focus: (Bool) -> Void = { _ in }
     init(v: Double?, ph: String? = nil, int: Bool = false, label: String, clear: Bool = false, on: @escaping (Double?) -> Void, focus: @escaping (Bool) -> Void = { _ in }) { self.v = v; self.ph = ph; self.int = int; self.label = label; self.clear = clear; self.on = on; self.focus = focus; _x = State(initialValue: v.map(trim) ?? "") }
     @State private var x: String; @FocusState private var f: Bool
+    private var box: some View {
+        let r = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return r.fill(clear ? Color.clear : C.raised).overlay { if f { r.strokeBorder(C.accent, lineWidth: 2) } }
+    }
+    private var field: some View {
+        TextField(text: $x) { Text(ph ?? "").foregroundStyle(C.dim.opacity(0.8)) }.num(19).multilineTextAlignment(.center).keyboardType(int ? .numberPad : .decimalPad).focused($f).tint(C.accentText)
+    }
     var body: some View {
-        TextField(text: $x) { Text(ph ?? "").foregroundStyle(C.dim.opacity(0.8)) }.num(19).multilineTextAlignment(.center).keyboardType(int ? .numberPad : .decimalPad).focused($f).tint(C.accentText).frame(maxWidth: .infinity).frame(height: 40)
-            .background { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(clear ? .clear : C.raised).overlay { if f { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(C.accent, lineWidth: 2) } } }.accessibilityLabel(label)
-            .onChange(of: x) { _, n in guard f else { return }; let s = String(latin(n).filter { $0.isASCII && ($0.isNumber || (!int && $0 == ".")) }.prefix(7)); if s != n { x = s }; on(num(s)) }
-            .onChange(of: v) { _, n in if !f || num(x) != n { x = n.map(trim) ?? "" } }
-            .onChange(of: f) { _, n in focus(n); if n { DispatchQueue.main.async { UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil) } } else { x = v.map(trim) ?? "" } }
+        field.frame(maxWidth: .infinity).frame(height: 40).background { box }.accessibilityLabel(label)
+            .onChange(of: x) { _, n in typed(n) }
+            .onChange(of: v) { _, n in if !f || number(x) != n { x = n.map(trim) ?? "" } }
+            .onChange(of: f) { _, n in focused(n) }
+    }
+    private func typed(_ n: String) {
+        guard f else { return }
+        let ok = latin(n).filter { c in c.isASCII && (c.isNumber || (!int && c == ".")) }, s = String(ok.prefix(7))
+        if s != n { x = s }; on(number(s))
+    }
+    private func focused(_ n: Bool) {
+        focus(n)
+        if n { DispatchQueue.main.async { UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil) } } else { x = v.map(trim) ?? "" }
     }
 }
 private struct TimeCell: View {

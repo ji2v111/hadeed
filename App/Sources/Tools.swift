@@ -14,7 +14,7 @@ struct Plates: View {
     var ex: Exercise?; var ok: ((Double) -> Void)?; private let st = Store.shared; private let u: WUnit; @State private var txt: String; @State private var bar: Double; @State private var off: Set<Double>; @Environment(\.dismiss) private var out
     init(kg: Double?, ex: Exercise?, ok: ((Double) -> Void)? = nil) { self.ex = ex; self.ok = ok; let s = Store.shared.settings, u = unitOf(ex?.id); self.u = u; _txt = State(initialValue: trim(u.from(kg ?? (u == .lb ? 135 * lbKg : 60)))); _bar = State(initialValue: ex.flatMap { s.barFor[$0.id] } ?? (u == .lb ? 45 * lbKg : s.bar)); _off = State(initialValue: u == .lb ? [] : Set(s.plates).subtracting(s.platesOn)) }
     var body: some View {
-        let s = st.settings, lb = u == .lb, pool = lb ? [45, 35, 25, 10, 5, 2.5].map { $0 * lbKg } : s.plates, bars = lb ? [45, 35, 25].map { $0 * lbKg } : s.bars, want = num(txt) ?? 0
+        let s = st.settings, lb = u == .lb, pool = lb ? [45, 35, 25, 10, 5, 2.5].map { $0 * lbKg } : s.plates, bars = lb ? [45, 35, 25].map { $0 * lbKg } : s.bars, want = number(txt) ?? 0
         let r = plateLoad(want, bar: u.from(bar), plates: pool.filter { p in !off.contains { abs($0 - p) < 1e-6 } }.map(u.from))
         SheetBody("") {
             HStack { Text(t("حاسبة الصفائح", "Plate Calculator")).ui(22, .b); Spacer(); if !lb { Menu { Act(t("بار مخصص", "Custom Bar"), "plus") { Task { if let v = await Ask.number(t("وزن البار (كغ)", "Bar weight (kg)")), v >= 0 { st.settings.bars = Array(Set(st.settings.bars + [v])).sorted(by: >) } } }; Act(t("صفيحة مخصصة", "Custom Plate"), "plus") { Task { if let v = await Ask.number(t("وزن الصفيحة (كغ)", "Plate weight (kg)")), v > 0 { st.settings.plates = Array(Set(st.settings.plates + [v])).sorted(by: >); st.settings.platesOn.append(v) } } }; Act(t("رجّع الافتراضي", "Reset to default"), "arrow.counterclockwise") { let d = Settings(); st.settings.plates = d.plates; st.settings.platesOn = d.platesOn; st.settings.bars = d.bars; st.settings.bar = d.bar; bar = d.bar; off = [] } } label: { Text(t("إدارة", "Manage")).ui(15, .s, C.accentText).frame(minHeight: 44) } } }
@@ -31,7 +31,7 @@ struct WarmupSheet: View {
     var ex: Exercise; var ok: ([WSet]) -> Void; @State private var txt: String; private let u: WUnit; @Environment(\.dismiss) private var out
     init(ex: Exercise, kg: Double?, ok: @escaping ([WSet]) -> Void) { self.ex = ex; self.ok = ok; u = unitOf(ex.id); _txt = State(initialValue: kg.map { [u] in trim(u.from($0)) } ?? "") }
     var body: some View {
-        let s = Store.shared.settings, want = num(txt) ?? 0, step = u == .lb ? 5 : ex.eq == "dumbbell" ? s.dbRound : s.plateRound, bar = ex.eq == "barbell" ? u.from(s.barFor[ex.id] ?? s.bar) : 0, r = warmups(want, s.warmupSets, step: step, bar: bar)
+        let s = Store.shared.settings, want = number(txt) ?? 0, step = u == .lb ? 5 : ex.eq == "dumbbell" ? s.dbRound : s.plateRound, bar = ex.eq == "barbell" ? u.from(s.barFor[ex.id] ?? s.bar) : 0, r = warmups(want, s.warmupSets, step: step, bar: bar)
         SheetBody(t("حاسبة الإحماء", "Warm Up Calculator"), spacing: 12) {
             Field(t("وزن العمل (\(u.label))", "Working weight (\(u.label))"), $txt, size: 22, w: .s, keys: .decimalPad)
             if want > 0 { ForEach(Array(r.enumerated()), id: \.offset) { i, x in HStack { Text("\(s.warmupSets[i].pct)%").ui(15, .m, C.dim); Spacer(); Text("\(trim(x.w)) \(u.label) × \(x.reps)").num(20) }.padding(14).well().appear(i) } }

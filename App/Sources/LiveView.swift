@@ -94,8 +94,19 @@ struct DonePage: View {
     }
     private func num(_ l: String, _ v: Double) -> some View { VStack(alignment: .leading, spacing: 0) { Count(to: v, size: 32); Text(l).ui(12, .m, C.dim) }.frame(maxWidth: .infinity, alignment: .leading) }
 }
-private struct Confetti: View { @State private var t0 = Date(); @Environment(\.accessibilityReduceMotion) private var calm; private let col = [0xD8383D, 0x2C6FD6, 0xF2B705, 0x1E9E63, 0xFF7A4D].map { Color(UIColor(UInt32($0))) }
-    var body: some View { if !calm { TimelineView(.animation) { x in Canvas { g, z in let e = x.date.timeIntervalSince(t0); guard e < 4 else { return }; for i in 0..<46 { let d = Double(i % 12) * 0.05, p = (e - d) / (2.3 + Double(i % 5) * 0.3); guard p > 0, p < 1 else { continue }; let s = 9 + CGFloat(i % 4) * 3, px = z.width * CGFloat((i * 37) % 100) / 100 + sin(p * 7 + Double(i)) * 22, py = -20 + p * (2 - p) * z.height * 0.75; g.opacity = 1 - p * p * p; g.stroke(Path(ellipseIn: CGRect(x: px, y: py, width: s * abs(cos(p * 9 + Double(i))) + 2, height: s)), with: .color(col[i % 5]), lineWidth: 3.5) } } }.allowsHitTesting(false).ignoresSafeArea().accessibilityHidden(true) } } }
+private struct Confetti: View {
+    @State private var t0 = Date(); @Environment(\.accessibilityReduceMotion) private var calm; private let col: [Color] = [0xD8383D, 0x2C6FD6, 0xF2B705, 0x1E9E63, 0xFF7A4D].map { (h: UInt32) in Color(UIColor(h)) }
+    /// Little weight plates raining down.
+    private func draw(_ g: inout GraphicsContext, _ z: CGSize, _ e: Double) {
+        guard e < 4 else { return }
+        for i in 0..<46 {
+            let k = Double(i), wait: Double = Double(i % 12) * 0.05, long: Double = 2.3 + Double(i % 5) * 0.3, p: Double = (e - wait) / long; guard p > 0, p < 1 else { continue }
+            let s: Double = 9 + Double(i % 4) * 3, across: Double = Double((i * 37) % 100) / 100, px: Double = Double(z.width) * across + sin(p * 7 + k) * 22, py: Double = -20 + p * (2 - p) * Double(z.height) * 0.75, w: Double = s * abs(cos(p * 9 + k)) + 2
+            g.opacity = 1 - p * p * p; g.stroke(Path(ellipseIn: CGRect(x: px, y: py, width: w, height: s)), with: .color(col[i % 5]), lineWidth: 3.5)
+        }
+    }
+    var body: some View { if !calm { TimelineView(.animation) { x in Canvas { g, z in draw(&g, z, x.date.timeIntervalSince(t0)) } }.allowsHitTesting(false).ignoresSafeArea().accessibilityHidden(true) } }
+}
 
 /* ---------- routine editor, also used for the sets of a saved workout ---------- */
 struct Editor: View {

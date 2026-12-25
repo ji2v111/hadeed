@@ -56,7 +56,7 @@ struct MeasureEdit: View {
     }
     private func save() {
         let was = id.flatMap { st.measures[$0] } ?? st.measures[d]; var m = Measure(id: d, date: d, photo: ph)
-        for k in MeasureKey.allCases { if let n = num(v[k]), n > 0 { if let o = was?[k], k.from(o) == n { m[k] = o } else { m[k] = k.store(n) } } }
+        for k in MeasureKey.allCases { if let n = number(v[k]), n > 0 { if let o = was?[k], k.from(o) == n { m[k] = o } else { m[k] = k.store(n) } } }
         guard !m.v.isEmpty || ph != nil else { return Toast.show(t("أدخل قياس أو صورة", "Enter a value or a photo"), .bad) }; if let id, id != d { st.del(.measures, id) }; st.put(m); hideKeys(); Toast.show(t("تم الحفظ", "Saved")); go.back()
     }
 }
