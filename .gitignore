@@ -8,3 +8,9 @@ figure/out/
 DerivedData/
 .build/
 .DS_Store
+build.log
+DD/
+Payload/
+*.ipa
+shots/
+Info.plist
