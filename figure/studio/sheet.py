@@ -10,4 +10,4 @@ for j in sorted(po.glob('*.json')):
         lum=a[...,:3].max(2); sh=np.clip(1-lum/.05,0,1)*(a[...,3]<.97); a[...,3]*=(1-.38*sh)*e; a[a[...,3]<.012]=0; L.append((a*255+.5).astype('u1'))
     G=np.zeros((s*-(-n//COLS),s*COLS,4),'u1')
     for i,a in enumerate(L): G[(i//COLS)*s:(i//COLS+1)*s,(i%COLS)*s:(i%COLS+1)*s]=a
-    Image.fromarray(G).save(out/f'{j.stem}.webp',quality=q,method=6,alpha_quality=80); k=n//4 if H['loop'] else n-1 if H['move'] in('st','neck') else round(.72*(n-1)); Image.fromarray(L[k]).resize((192,192),Image.LANCZOS).save(out/f'{j.stem}s.webp',quality=82,method=6); json.dump({'loop':H['loop']},open(out/f'{j.stem}.json','w'))
+    Image.fromarray(G).save(out/f'{j.stem}.webp',quality=q,method=6,alpha_quality=80); k=n//4 if H['loop'] else n-1 if H['move'] in('st','neck') else round(.72*(n-1)); Image.fromarray(L[k]).resize((192,192),Image.LANCZOS).save(out/f'{j.stem}s.webp',quality=82,method=6); json.dump({'loop':[H['cycle'],n]} if H['loop'] else {'slow':H['move'] in('st','neck','plank','vacuum','smr')},open(out/f'{j.stem}.json','w'))
