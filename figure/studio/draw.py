@@ -7,16 +7,16 @@ import mh; from look import mat,light,setup,reset,C as BC
 import pose3 as X; from scipy.spatial import cKDTree
 ap=argparse.ArgumentParser(); ap.add_argument('poses'); ap.add_argument('out'); ap.add_argument('--ids'); ap.add_argument('--frames'); ap.add_argument('--size',type=int,default=512); ap.add_argument('--spp',type=int,default=10); ap.add_argument('--map'); ap.add_argument('--threads',type=int,default=0); a=ap.parse_args(); out=Path(a.out); out.mkdir(parents=True,exist_ok=True)
 Z=X.Z; lin=lambda h:tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 if int(h[i:i+2],16)>10 else int(h[i:i+2],16)/255/12.92 for i in(0,2,4))
-CORAL,PEACH=lin('ff3d1a'),lin('ff8a5c')
-def tint(M,kp=.92,ks=.62,glow=.35):
-    """Lights up the working muscles through skin and fabric alike."""
+CORAL,PEACH,ROSE,WINE=lin('ff3d1a'),lin('ff8a5c'),lin('ff6a4d'),lin('d02f1c')
+def tint(M,kp=.92,ks=.62,glow=.35,helper=PEACH):
+    """Lights up the working muscles through skin and fabric alike. On fabric the helpers are a darker red: peach there looks like bare skin."""
     n,L=M.node_tree.nodes,M.node_tree.links; b=n['Principled BSDF']; bc=b.inputs['Base Color']; src=bc.links[0].from_socket if bc.links else None
     def mix(src,at,col,k):
         t=n.new('ShaderNodeAttribute'); t.attribute_name=at; m=n.new('ShaderNodeMath'); m.operation='MULTIPLY'; m.inputs[1].default_value=k; L.new(t.outputs['Fac'],m.inputs[0]); x=n.new('ShaderNodeMix'); x.data_type='RGBA'; L.new(m.outputs[0],x.inputs[0])
         if src: L.new(src,x.inputs[6])
         else: x.inputs[6].default_value=bc.default_value
         x.inputs[7].default_value=(*col,1); return x.outputs[2],t
-    s,_=mix(src,'sec',PEACH,ks); s,t=mix(s,'prim',CORAL,kp); L.new(s,bc); b.inputs['Emission Color'].default_value=(*CORAL,1); m=n.new('ShaderNodeMath'); m.operation='MULTIPLY'; m.inputs[1].default_value=glow; L.new(t.outputs['Fac'],m.inputs[0]); L.new(m.outputs[0],b.inputs['Emission Strength'])
+    s,_=mix(src,'sec',helper,ks); s,t=mix(s,'prim',CORAL,kp); L.new(s,bc); b.inputs['Emission Color'].default_value=(*CORAL,1); m=n.new('ShaderNodeMath'); m.operation='MULTIPLY'; m.inputs[1].default_value=glow; L.new(t.outputs['Fac'],m.inputs[0]); L.new(m.outputs[0],b.inputs['Emission Strength'])
 def bump(M,scale,st,dist=.001,kind='ShaderNodeTexNoise'):
     n,L=M.node_tree.nodes,M.node_tree.links; b=n['Principled BSDF']; g=n.new('ShaderNodeAttribute'); g.attribute_name='rest'; t=n.new(kind); t.inputs['Scale'].default_value=scale; L.new(g.outputs['Vector'],t.inputs['Vector']); u=n.new('ShaderNodeBump'); u.inputs['Strength'].default_value=st; u.inputs['Distance'].default_value=dist; L.new(t.outputs[0],u.inputs['Height']); 
     if b.inputs['Normal'].links: L.new(b.inputs['Normal'].links[0].from_socket,u.inputs['Normal']); k=[x for x in n if x.type=='NORMAL_MAP'][0]; k.inputs['Strength'].default_value=1.6
@@ -39,8 +39,8 @@ class Part:
 reset(); setup(a.size,a.spp); sc=bpy.context.scene; cy=sc.cycles; cy.denoising_prefilter='FAST'; cy.denoising_quality='BALANCED'; cy.max_bounces=3; cy.diffuse_bounces=1; sc.view_settings.look='AgX - High Contrast'; sc.view_settings.exposure=0; sc.world.node_tree.nodes['Background'].inputs[1].default_value=.32
 if a.threads: sc.render.threads_mode='FIXED'; sc.render.threads=a.threads
 skin=mat('skin','skin_young_caucasian_male.jpg',rough=.48,sss=.08); mul(skin,(.75,.60,.50)); bump(skin,420,.12,.0006); tint(skin,.86,.55,.18)
-cot=mat('shirt',normal='outfit_male_casualsuit06_normal.jpg',rough=.86); vcol(cot,lin('b9c2c5'),lin('1d6670')); bump(cot,900,.25,.0005); tint(cot,1,.85,.42); cot.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value=.25
-sh=mat('shorts',normal='outfit_male_casualsuit06_normal.jpg',rough=.72); vcol(sh,lin('163f47'),lin('8fb5b8')); bump(sh,700,.2,.0005); tint(sh,.95,.7,.35); sh.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value=.2
+cot=mat('shirt',normal='outfit_male_casualsuit06_normal.jpg',rough=.86); vcol(cot,lin('b9c2c5'),lin('1d6670')); bump(cot,900,.25,.0005); tint(cot,1,.5,.42,ROSE); cot.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value=.25
+sh=mat('shorts',normal='outfit_male_casualsuit06_normal.jpg',rough=.72); vcol(sh,lin('163f47'),lin('8fb5b8')); bump(sh,700,.2,.0005); tint(sh,.95,.5,.35,WINE); sh.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value=.2
 shoe=mat('shoe','outfit_shoes06.jpg',rough=.55); hair=mat('hair','hair_short04.png',rough=.8,alpha=True); eye=mat('eye','eyes_brown.png',rough=.12,alpha=True); brow=mat('brow','eyebrows_eyebrow001.png',rough=.8,alpha=True); lash=mat('lash','eyelashes_eyelashes01.png',rough=.8,alpha=True)
 P2,P3=Z['shirt_P2'],Z['shorts_P2']; VIS=P3[Z['shorts_Q2'],1].max(1)<.972; c1=np.minimum(Z['shirt_neck']-.0165,Z['shirt_cuff']-.0115); c2=np.maximum(np.abs(P3[:,2])-.012,.13-np.abs(P3[:,0]))
 parts={'body':Part('body',Z['body_Q'],Z['body_T'],skin,len(Z['body_P']),Z['body_P'],Z['body_M']),'shirt':Part('shirt',Z['shirt_Q2'],Z['shirt_T2'],cot,len(P2),P2,Z['shirt_M'],c1),'shorts':Part('shorts',Z['shorts_Q2'][VIS],Z['shorts_T2'][VIS],sh,len(P3),P3,Z['shorts_M'],c2)}
