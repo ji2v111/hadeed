@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'; import 
 const FIG = idx.index as Record<string, string>, LOOPS = idx.loops as Record<string, number[]>, SLOW = new Set<string>(idx.slow), COLS = idx.cols;
 export const figOf = (id?: string): string | undefined => (id ? FIG[id] : undefined);
 export const allSheets = [...new Set(Object.values(FIG))].map(f => `/figures/${f}.webp`);
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 type Step = [frame: number, ms: number];
 /** Cycles run straight through; lifts go up with intent, hold, and come down under control. */
 export function reel(f: string): { n: number; steps: Step[] } {
@@ -11,13 +10,13 @@ export function reel(f: string): { n: number; steps: Step[] } {
   return { n: 24, steps: [...up.map((i): Step => [i, 42 * k]), [23, 260 * k], ...up.slice(1).reverse().map((i): Step => [i, 62 * k]), [0, 240]] };
 }
 const keys = ({ n, steps }: ReturnType<typeof reel>) => { const total = steps.reduce((s, x) => s + x[1], 0), rows = Math.ceil(n / COLS); let t = 0; return { total, frames: [...steps, steps[steps.length - 1]].map(([i, ms]): Keyframe => { const o = Math.min(1, t / total); t += ms; return { transform: `translate(${-(i % COLS) * (100 / COLS)}%,${-Math.floor(i / COLS) * (100 / rows)}%)`, offset: o, easing: 'steps(1,end)' }; }) }; };
-/** The drawn person doing the exercise: the still at once, then the moving frames, only while in view. */
+/** The drawn person doing the exercise: the still at once, then the moving frames, only while in view. The movement is the content, so Reduce Motion leaves it running. */
 export function Fig({ ex, playing = true, style }: { ex?: Exercise; playing?: boolean; style?: CSSProperties }) {
   const f = figOf(ex?.id), box = useRef<HTMLDivElement>(null), img = useRef<HTMLImageElement>(null), [ok, setOk] = useState(false), own = useMedia(!f ? ex?.image : undefined);
   useEffect(() => { setOk(false); }, [f]);
   useEffect(() => {
     const e = img.current, b = box.current; if (!e || !b || !f || !ok) return; const k = keys(reel(f));
-    const a = e.animate(k.frames, { duration: k.total, iterations: Infinity }); if (!playing || calm.matches) { a.pause(); return () => a.cancel(); }
+    const a = e.animate(k.frames, { duration: k.total, iterations: Infinity }); if (!playing) { a.pause(); return () => a.cancel(); }
     const o = new IntersectionObserver(([x]) => (x.isIntersecting ? a.play() : a.pause())); o.observe(b); return () => { o.disconnect(); a.cancel(); };
   }, [f, ok, playing]);
   return <div className="fig" ref={box} style={style} aria-hidden>

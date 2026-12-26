@@ -51,11 +51,12 @@ private struct SheetPlayer: UIViewRepresentable {
 struct FigureView: View {
     var ex: Exercise?; var playing = true
     @State private var img: CGImage?
-    @Environment(\.accessibilityReduceMotion) private var calm
+    /// The movement is the content, so Reduce Motion leaves it running; Auto-Play Animated Images is the switch meant for it.
+    @Environment(\.accessibilityPlayAnimatedImages) private var play
     var body: some View {
         let f = ex.flatMap { Figures.id($0.id) }
         ZStack {
-            if let f { if img == nil, let s = Figures.still(f) { Image(uiImage: s).resizable().interpolation(.high).scaledToFit() }; SheetPlayer(image: img, reel: Figures.reel(f), playing: playing && !calm && !Demo.freeze).opacity(img == nil ? 0 : 1) }
+            if let f { if img == nil, let s = Figures.still(f) { Image(uiImage: s).resizable().interpolation(.high).scaledToFit() }; SheetPlayer(image: img, reel: Figures.reel(f), playing: playing && play && !Demo.freeze).opacity(img == nil ? 0 : 1) }
             else if let ex { if let u = ex.image, let i = MediaStore.image(u) { Image(uiImage: i).resizable().scaledToFill() } else { BodyMap(m: ex.weights).padding(6) } }
         }
         .aspectRatio(1, contentMode: .fit).accessibilityHidden(true)
