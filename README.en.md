@@ -32,7 +32,7 @@ Pictures are from the real app on an iPhone simulator, with made-up data
 
 <img src="docs/web/wide.webp" alt="The web app on a computer">
 
-Open it once and it keeps working with no signal in any modern browser. The exercise movements (about 100 MB) are saved quietly in the background; you can pause that in Settings
+Open it once and it keeps working with no signal in any modern browser. The exercise movements (about 235 MB) are saved quietly in the background; you can pause that in Settings
 
 ## Features
 
