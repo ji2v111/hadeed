@@ -1,0 +1,32 @@
+/* Solves a movement with the engine and writes everything the renderer needs: bones, fingers, equipment and camera per frame.
+   node pose.mjs <exercises.json> <outdir> [shard/of] [only,exercise,numbers]  |  node pose.mjs --map <outdir>  |  node pose.mjs --masks <file> */
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url)); globalThis.fetch = async f => { const b = fs.readFileSync(path.join(here, f)); return { arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), json: async () => JSON.parse(b) }; };
+const E = await import('./engine.js'), { THREE } = E, F = await E.load(), V3 = THREE.Vector3; export const N = 24;
+if (process.argv[2] === '--masks') { const k = Object.keys(F.paint.masks); fs.writeFileSync(process.argv[3] + '.json', JSON.stringify(k)); fs.writeFileSync(process.argv[3] + '.bin', Buffer.concat(k.map(x => Buffer.from(F.paint.masks[x].buffer)))); process.exit(); }
+const map = process.argv[2] === '--map'; const { MAP } = await import('./map.js'), moves = await import('./moves2.js');
+const X = map ? [] : JSON.parse(fs.readFileSync(process.argv[2])), out = process.argv[3], [sh, of] = (process.argv[4] || '0/1').split('/').map(Number), only = process.argv[5]?.split(',').map(Number); fs.mkdirSync(out, { recursive: true });
+const sheets = new Map(), index = {};
+for (const [m, o, ids] of map ? [] : MAP) for (const i of ids.split(' ').map(Number)) { const x = X[i], key = JSON.stringify([m, o, x.m, [...x.s].sort()]); if (!sheets.has(key)) sheets.set(key, { id: 'f' + crypto.createHash('sha1').update(key).digest('hex').slice(0, 7), m, o, prim: [x.m], sec: x.s, first: i, name: x.name }); index[x.id] = sheets.get(key).id; }
+if (process.argv[4] === 'index') { fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(index)); process.exit(); }
+/* Muscles start and stop gently: most of the way eased, never a jerk at the ends. */
+const ease = u => { const s = (1 - Math.cos(Math.PI * u)) / 2; return u * 0.3 + s * 0.7; }, TAU = Math.PI * 2;
+const run = (m, t, u, loop) => { const P = m.f(t), ph = loop ? u * TAU : u * Math.PI; const pel = P.pel ? (P.pel.isVector3 ? P.pel.toArray() : [...P.pel]) : null; if (pel) { pel[1] -= 0.004 * Math.sin(ph) ** 2; P.pel = pel; } P.nk = (P.nk ?? 0) + (loop ? 1.2 * Math.sin(ph + 0.9) : 2 * Math.sin(ph) - 1.5 * u);
+  const o = F.solve(P), list = typeof m.p === 'function' ? m.p(t, o, P) : m.p ?? P.props ?? [], ms = [], fit = []; for (const q of list.filter(Boolean)) { const [k, a = {}] = Array.isArray(q) ? q : [q, {}]; const g = E.PROP[k](a, o); ms.push(...g); fit.push(...(g.fit ?? [])); } return { o, ms, fit }; };
+const stand = az => ({ az, el: 2, f: () => ({ pel: [0, 0.92, 0], pit: 0, nk: 0, leg: { g: [0.13, 0, 0] }, arm: s => ({ g: [0.36, s.y - 0.5, s.z + 0.03], th: [0, 0, 1], d: [0.25, -1, 0], pole: [0.6, 0, -1], curl: 0.45 }) }) });
+const list = map ? [0, 180].map(a => ({ id: 'map' + a, name: 'map', m: 'map', o: a, prim: [], sec: [] })) : [...sheets.values()].filter((q, i) => (only ? only.includes(q.first) : i % of === sh)); let done = 0;
+for (const q of list) {
+  const m = map ? stand(q.o) : moves.M[q.m](q.o), loop = !!m.loop, pts = []; for (const u of [0, 0.25, 0.5, 0.75, 1]) { const r = run(m, u, u, loop); pts.push(...r.o.pts, ...r.fit); for (const s of 'LR') { const k = F.B.indexOf('toe' + s), d = F.rest.foot[s].d.clone().applyQuaternion(F.M.r[k]); pts.push(r.o.G[s].clone().addScaledVector(r.o.d[s], 0.05), F.M.p[k].clone().addScaledVector(d, 0.09)); } }
+  const az = (m.az ?? 38) * Math.PI / 180, el = (m.el ?? 9) * Math.PI / 180, dir = new V3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)), up = new V3(0, 1, 0), rt = up.clone().cross(dir).normalize(), u2 = dir.clone().cross(rt), c = new V3(); pts.forEach(p => c.add(p)); c.divideScalar(pts.length); let a = [1e9, -1e9, 1e9, -1e9]; for (const p of pts) { const d = p.clone().sub(c), x = d.dot(rt), y = d.dot(u2); a = [Math.min(a[0], x), Math.max(a[1], x), Math.min(a[2], y), Math.max(a[3], y)]; }
+  c.addScaledVector(rt, (a[0] + a[1]) / 2).addScaledVector(u2, (a[2] + a[3]) / 2); const tan = Math.tan(10 * Math.PI / 180); let D = 6;
+  /* Fit in perspective: centre and distance settle in a few rounds, so nothing near the lens leaves the picture. */
+  for (let k = 0; k < 12; k++) { let b = [1e9, -1e9, 1e9, -1e9]; for (const p of pts) { const d = p.clone().sub(c), z = D - d.dot(dir), x = d.dot(rt) / z, y = d.dot(u2) / z; b = [Math.min(b[0], x), Math.max(b[1], x), Math.min(b[2], y), Math.max(b[3], y)]; } c.addScaledVector(rt, (b[0] + b[1]) / 2 * D).addScaledVector(u2, (b[2] + b[3]) / 2 * D); D *= (Math.max(b[1] - b[0], b[3] - b[2]) / 2 + 0.075 / D) / tan; }
+  const H = { id: q.id, name: q.name, move: q.m, prim: q.prim, sec: q.sec, loop, n: N, az, el, cam: c.clone().addScaledVector(dir, D).toArray(), look: c.toArray(), bones: F.B, frames: [] }, buf = []; let off = 0; const put = A => { const b = Buffer.from(A.buffer, A.byteOffset, A.byteLength); buf.push(b); const o = off; off += b.length; return [o, A.length]; };
+  for (let i = 0; i < N; i++) {
+    const u = loop ? i / N : i / (N - 1), { o, ms } = run(m, loop ? u : ease(u), u, loop), B = new Float32Array(F.B.length * 7); F.B.forEach((_, k) => B.set([...F.M.p[k].toArray(), ...F.M.r[k].toArray()], k * 7)); const by = new Map(), n = new THREE.Matrix3();
+    for (const x of ms) { x.updateMatrixWorld(true); const g = x.geometry.index ? x.geometry.toNonIndexed() : x.geometry, p = g.attributes.position, mt = x.material, k = mt.color.getHexString() + '|' + mt.roughness + '|' + mt.metalness + '|' + (mt.transparent ? mt.opacity : 1); const w = new V3(), A = new Float32Array(p.count * 3); for (let j = 0; j < p.count; j++) { w.fromBufferAttribute(p, j).applyMatrix4(x.matrixWorld); A.set([w.x, w.y, w.z], j * 3); } if (!by.has(k)) by.set(k, []); by.get(k).push(A); }
+    H.frames.push({ b: put(B), hand: o.hand, props: [...by].map(([k, l]) => { const T = new Float32Array(l.reduce((s, z) => s + z.length, 0)); let z = 0; for (const y of l) { T.set(y, z); z += y.length; } return [k, ...put(T)]; }) }); ms.forEach(x => x.geometry.dispose());
+  }
+  fs.writeFileSync(path.join(out, q.id + '.bin'), Buffer.concat(buf)); fs.writeFileSync(path.join(out, q.id + '.json'), JSON.stringify(H)); done++;
+}
+console.log('posed', done);

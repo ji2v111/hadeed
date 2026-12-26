@@ -1,0 +1,24 @@
+name: Figures
+# Draws every exercise with Blender Cycles. Runs by hand, or when the commit message contains [draw].
+on:
+  push: { branches: [main], paths: ["figure/**", ".github/workflows/figures.yml"] }
+  workflow_dispatch:
+concurrency: { group: figures, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  draw:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[draw]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -q bpy==5.3.1 scipy pillow
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+      - run: cd figure && node pose.mjs ../App/Resources/data/exercises.json /tmp/p ${{ matrix.shard }}/20
+      - run: cd figure/studio && set -o pipefail && python draw.py /tmp/p /tmp/o 2>&1 | grep -E "s/frame|Error|error|Traceback"
+      - run: cd figure/studio && python sheet.py /tmp/o /tmp/p /tmp/s && ls /tmp/s | wc -l && du -sh /tmp/s
+      - uses: actions/upload-artifact@v4
+        with: { name: "sheets-${{ matrix.shard }}", path: /tmp/s, compression-level: 0, retention-days: 7 }

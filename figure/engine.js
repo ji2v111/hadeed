@@ -52,7 +52,7 @@ export async function load() {
       const hr = rest.hand[s], qh = between(hr.d, hr.m, r.d, r.m), al = new Q().setFromUnitVectors(R.f.clone().applyQuaternion(qh).normalize(), r.f.clone().normalize()).multiply(qh); if (al.dot(qf) < 0) al.set(-al.x, -al.y, -al.z, -al.w); put('fb' + s, 'fa' + s, qf.clone().slerp(al, 0.65)); put('hand' + s, 'fb' + s, qh); M.p[ix['hand' + s]].copy(r.E);
       const c = r.h.curl ?? (r.h.flat ? 0 : 1), ax = hr.th.clone().multiplyScalar(s === 'L' ? -1 : 1); let qk = qh.clone(); [['f1', 'hand', 52], ['f2', 'f1', 82], ['f3', 'f2', 48]].forEach(([a, p, g]) => { qk = qk.clone().multiply(new Q().setFromAxisAngle(ax, (g * c - (r.h.flat ? 12 : 0)) * D2R)); put(a + s, p + s, qk); });
       let qt = qh.clone().multiply(new Q().setFromAxisAngle(hr.d, (s === 'L' ? -1 : 1) * -28 * c * D2R)); ['th1', 'th2', 'th3'].forEach((a, i) => { qt = qt.clone().multiply(new Q().setFromAxisAngle(ax, [6, 22, 30][i] * c * D2R)); put(a + s, (i ? 'th' + i : 'hand') + s, qt); });
-      const G = M.p[ix['hand' + s]].clone().addScaledVector(r.d, 0.082).addScaledVector(r.m, 0.03); Object.assign(out, { [s]: 1 }); out.S[s] = r.S; out.G[s] = G; out.E[s] = r.J; out.th[s] = r.th; out.d[s] = r.d; out.m[s] = r.m; out['W' + s] = r.E;
+      const G = M.p[ix['hand' + s]].clone().addScaledVector(r.d, 0.082).addScaledVector(r.m, 0.03); Object.assign(out, { [s]: 1 }); out.S[s] = r.S; out.G[s] = G; out.E[s] = r.J; out.th[s] = r.th; out.d[s] = r.d; out.m[s] = r.m; out['W' + s] = r.E; (out.hand ??= {})[s] = { c, flat: !!r.h.flat };
     }
     for (const s of 'LR') {
       const sg = s === 'L' ? 1 : -1, own = !!P['leg' + s]; let l = P['leg' + s] ?? P.leg ?? {}; const R = rest.leg[s]; put('thi' + s, 'pelvis', Rp); const S = M.p[ix['thi' + s]].clone(), fx = x => (own || sg > 0 ? v(x) : v(-x[0], x[1], x[2])); if (typeof l === 'function') l = l(own || sg > 0 ? S : v(-S.x, S.y, S.z));
@@ -66,7 +66,7 @@ export async function load() {
     B.forEach((_, i) => { bones[i].matrix.compose(M.p[i], M.r[i], v(1, 1, 1)); bones[i].matrixWorldNeedsUpdate = true; });
     out.pts = [...B.map((_, i) => M.p[i].clone()), out.head.clone().addScaledVector(v(0, 1, 0).applyQuaternion(M.r[ix.head]), 0.12)]; out.warn = [...warn]; return out;
   }
-  return { root, mesh, solve, paint, H, rest };
+  return { root, mesh, solve, paint, H, rest, M, B };
 }
 
 /** A pair of trainers lofted around the feet and bent at the toe joint. */
@@ -109,15 +109,15 @@ function painter(g, H, rest, ix) {
   sm(i => base[i] === 2, 6, 0.5); sm(i => base[i] === 1, 5, 0.5); sm(i => base[i] === 3, 8, 0.5); g.computeVertexNormals(); const NN = g.attributes.normal.array; for (let i = 0; i < n; i++) if (cloth[i]) for (let k = 0; k < 3; k++) P[i * 3 + k] += NN[i * 3 + k] * cloth[i] * (base[i] === 2 ? 0.4 : 1); { const keep = []; for (let i = 0; i < id.length; i += 3) if (![0, 1, 2].every(k => base[id[i + k]] === 2 && P[id[i + k] * 3 + 1] < 0.088)) keep.push(id[i], id[i + 1], id[i + 2]); g.setIndex(keep); } g.computeVertexNormals(); g.attributes.position.needsUpdate = true;
   const col = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, skin = col('#c9beb4'), shorts = col('#2f4a4f'), shoe = col('#eef2f1'), hair = col('#3a3431'), hot = col('#ff5a36'), warm = col('#ffab84');
   let soft = Array.from(base, b => [skin, shorts, shoe, hair][b]); for (let t = 0; t < 3; t++) soft = soft.map((c, i) => { if (!nb[i].some(j => base[j] !== base[i]) && !t) return c; const a = [0, 0, 0]; for (const j of nb[i]) for (let k = 0; k < 3; k++) a[k] += soft[j][k]; return c.map((x, k) => (x + a[k] / nb[i].length) / 2); });
-  return (prim = [], sec = []) => { for (let i = 0; i < n; i++) { const b = soft[i]; let a = 0, w = 0; for (const m of prim) a = Math.max(a, masks[m]?.[i] ?? 0); for (const m of sec) w = Math.max(w, masks[m]?.[i] ?? 0); for (let k = 0; k < 3; k++) { let c = b[k]; c += (warm[k] - c) * w * 0.8; c += (hot[k] - c) * a; C.array[i * 3 + k] = c; } } C.needsUpdate = true; };
+  const fn = (prim = [], sec = []) => { for (let i = 0; i < n; i++) { const b = soft[i]; let a = 0, w = 0; for (const m of prim) a = Math.max(a, masks[m]?.[i] ?? 0); for (const m of sec) w = Math.max(w, masks[m]?.[i] ?? 0); for (let k = 0; k < 3; k++) { let c = b[k]; c += (warm[k] - c) * w * 0.8; c += (hot[k] - c) * a; C.array[i * 3 + k] = c; } } C.needsUpdate = true; }; fn.masks = masks; return fn;
 }
 
 /* ---------- equipment ---------- */
 const MAT = {}; const mat = (c, r = 0.5, m = 0.1) => (MAT[c + r + m] ??= new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }));
 const IRON = '#4f6066', STEEL = '#b9c6c9', PAD = '#25666d', FRAME = '#6f8389', RUB = '#3c4b50', HOT = '#e8b04a';
 const mk = (geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; o.receiveShadow = true; return o; };
-const rod = (a, b, r, m) => { const d = b.clone().sub(a), o = mk(new THREE.CylinderGeometry(r, r, d.length(), 14), m); o.position.copy(a).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(v(0, 1, 0), d.normalize()); return o; };
-const disc = (c, ax, r, w, m) => { const o = mk(new THREE.CylinderGeometry(r, r, w, 36), m); o.position.copy(c); o.quaternion.setFromUnitVectors(v(0, 1, 0), ax.clone().normalize()); return o; };
+const rod = (a, b, r, m) => { const d = b.clone().sub(a), o = mk(new THREE.CylinderGeometry(r, r, d.length(), 22), m); o.position.copy(a).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(v(0, 1, 0), d.normalize()); return o; };
+const disc = (c, ax, r, w, m) => { const b = Math.min(w * 0.28, r * 0.12, 0.007), h = w / 2, P = [[0, -h]], at = (x, y) => P.push([x, y]); if (r > 0.12 && w > 0.03 && w < 0.06) { at(r * 0.3, -h); at(r * 0.32, -h + 0.006); at(r * 0.8, -h + 0.006); at(r * 0.84, -h); } at(r - b, -h); at(r - b * 0.3, -h + b * 0.3); at(r, -h + b); at(r, h - b); at(r - b * 0.3, h - b * 0.3); at(r - b, h); if (r > 0.12 && w > 0.03 && w < 0.06) { at(r * 0.84, h); at(r * 0.8, h - 0.006); at(r * 0.32, h - 0.006); at(r * 0.3, h); } at(0, h); const o = mk(new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(Math.max(x, 0.00001), y)), r > 0.08 ? 56 : 28), m); o.position.copy(c); o.quaternion.setFromUnitVectors(v(0, 1, 0), ax.clone().normalize()); return o; };
 const rbox = (w, h, d, r = 0.025) => { const s = new THREE.Shape(), a = w / 2 - r, b = h / 2 - r; s.absarc(a, b, r, 0, Math.PI / 2); s.absarc(-a, b, r, Math.PI / 2, Math.PI); s.absarc(-a, -b, r, Math.PI, 1.5 * Math.PI); s.absarc(a, -b, r, 1.5 * Math.PI, 2 * Math.PI); const g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * r * 0.6, bevelThickness: r * 0.6, bevelSize: 0, bevelSegments: 2, curveSegments: 5 }); g.translate(0, 0, -(d - 2 * r * 0.6) / 2); return g; };
 const box = (c, w, h, d, m, q) => { const o = mk(rbox(w, h, d, Math.min(0.03, w / 3, h / 3, d / 2)), m); o.position.copy(v(c)); if (q) o.quaternion.copy(q); return o; };
 /** Each prop: (options, solved body) => meshes. `fit` points are used for framing. */
