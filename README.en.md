@@ -4,7 +4,7 @@
 
 **A strength training log for iPhone and the web. Arabic and English, dark and light, and it works fully offline.**
 
-[العربية](README.md)
+**[Open the web app](https://hadeed-6v5.pages.dev)** · [Download for iPhone](https://github.com/ji2v111/hadeed/releases/latest) · [العربية](README.md)
 
 <img src="docs/moves.webp" width="820" alt="One person performing ten different exercises, with the working muscles coloured">
 
