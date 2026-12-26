@@ -1,13 +1,19 @@
 import SwiftUI
 
-/// Which sheet belongs to which exercise. Each sheet is a 4×4 grid of the same person performing the movement.
+/// Which sheet belongs to which exercise. Each sheet is six frames wide and shows one person performing the movement.
 enum Figures {
-    private struct Index: Decodable { var frames: Int; var cols: Int; var loops: [String]; var index: [String: String] }
-    private static let idx: Index = { (Bundle.main.url(forResource: "figures", withExtension: "json", subdirectory: "data")).flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Index.self, from: $0) } ?? Index(frames: 16, cols: 4, loops: [], index: [:]) }()
-    private static let loops = Set(idx.loops)
-    static let frames = 16, cols = 4
+    private struct Index: Decodable { var cols: Int; var loops: [String: [Double]]; var slow: [String]; var index: [String: String] }
+    private static let idx: Index = { (Bundle.main.url(forResource: "figures", withExtension: "json", subdirectory: "data")).flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Index.self, from: $0) } ?? Index(cols: 6, loops: [:], slow: [], index: [:]) }()
+    private static let slow = Set(idx.slow)
+    static let cols = 6
     static func id(_ ex: String) -> String? { idx.index[ex] }
-    static func isLoop(_ f: String) -> Bool { loops.contains(f) }
+    /// How a sheet plays: cycles run straight through; lifts go up with intent, hold, and come down under control.
+    struct Reel: Equatable { var count = 24; var steps: [Step] = []; var start = 17; struct Step: Equatable { var frame: Int; var time: Double } }
+    static func reel(_ f: String) -> Reel {
+        if let l = idx.loops[f], l.count == 2 { let n = Int(l[1]); return Reel(count: n, steps: (0..<n).map { .init(frame: $0, time: l[0] / Double(n)) }, start: n / 4) }
+        let k = slow.contains(f) ? 1.7 : 1.0
+        return Reel(steps: (0..<23).map { .init(frame: $0, time: 0.042 * k) } + [.init(frame: 23, time: 0.26 * k)] + (1..<23).reversed().map { .init(frame: $0, time: 0.062 * k) } + [.init(frame: 0, time: 0.24)])
+    }
     private static let dir = Bundle.main.resourceURL!.appendingPathComponent("figures")
     private static let sheets: NSCache<NSString, CGBox> = { let c = NSCache<NSString, CGBox>(); c.totalCostLimit = 110 << 20; return c }(), stills = NSCache<NSString, UIImage>()
     final class CGBox { let i: CGImage; init(_ i: CGImage) { self.i = i } }
@@ -18,25 +24,26 @@ enum Figures {
         if let i { sheets.setObject(CGBox(i), forKey: f as NSString, cost: i.bytesPerRow * i.height) }; return i
     }
     static func still(_ f: String) -> UIImage? { if let i = stills.object(forKey: f as NSString) { return i }; guard let i = UIImage(contentsOfFile: dir.appendingPathComponent(f + "s.webp").path) else { return nil }; stills.setObject(i, forKey: f as NSString); return i }
-    static func body(_ n: String) -> UIImage? { still("body/" + n) ?? UIImage(contentsOfFile: dir.appendingPathComponent("body/\(n).webp").path).map { stills.setObject($0, forKey: ("body/" + n) as NSString); return $0 } }
+    static func body(_ n: String) -> UIImage? { still("map/" + n) ?? UIImage(contentsOfFile: dir.appendingPathComponent("map/\(n).webp").path).map { stills.setObject($0, forKey: ("map/" + n) as NSString); return $0 } }
 }
 
 /// Plays a sheet on the graphics chip: the layer keeps the whole grid and only the visible cell moves.
 private struct SheetPlayer: UIViewRepresentable {
-    var image: CGImage?; var loop: Bool; var playing: Bool
+    var image: CGImage?; var reel: Figures.Reel; var playing: Bool
     final class V: UIView { let l = CALayer(); var key = ""; override init(frame: CGRect) { super.init(frame: frame); l.contentsGravity = .resizeAspect; l.magnificationFilter = .trilinear; l.minificationFilter = .trilinear; layer.addSublayer(l); isUserInteractionEnabled = false; NotificationCenter.default.addObserver(self, selector: #selector(again), name: UIApplication.willEnterForegroundNotification, object: nil) }; required init?(coder: NSCoder) { nil }
         override func layoutSubviews() { CATransaction.begin(); CATransaction.setDisableActions(true); let s = min(bounds.width, bounds.height); l.frame = CGRect(x: (bounds.width - s) / 2, y: (bounds.height - s) / 2, width: s, height: s); CATransaction.commit() }
         var play: (() -> Void)?; @objc func again() { play?() }; override func didMoveToWindow() { if window != nil { play?() } } }
     func makeUIView(context: Context) -> V { V() }
-    static func rect(_ i: Int) -> CGRect { let c = Figures.cols; return CGRect(x: Double(i % c) / Double(c), y: Double(i / c) / Double(c), width: 1 / Double(c), height: 1 / Double(c)) }
+    static func rect(_ i: Int, _ n: Int) -> CGRect { let c = Figures.cols, r = (n + c - 1) / c; return CGRect(x: Double(i % c) / Double(c), y: Double(i / c) / Double(r), width: 1 / Double(c), height: 1 / Double(r)) }
     func updateUIView(_ v: V, context: Context) {
         CATransaction.begin(); CATransaction.setDisableActions(true); defer { CATransaction.commit() }
-        if let image, v.l.contents == nil || (v.l.contents as! CGImage) !== image { v.l.contents = image; v.l.contentsRect = Self.rect(loop ? 0 : 11) }
-        let n = Figures.frames, l = v.l, loop = loop, playing = playing && image != nil
-        v.play = { l.removeAnimation(forKey: "f"); guard playing else { return }
-            // Up, a short hold, down, a short hold; cycles run straight through.
-            let seq = loop ? Array(0..<n) : [0, 0] + Array(0..<n) + [n - 1, n - 1, n - 1] + Array((1..<n - 1).reversed()), a = CAKeyframeAnimation(keyPath: "contentsRect"); a.values = seq.map { NSValue(cgRect: Self.rect($0)) }; a.keyTimes = (0...seq.count).map { NSNumber(value: Double($0) / Double(seq.count)) }; a.calculationMode = .discrete; a.duration = Double(seq.count) * (loop ? 0.055 : 0.072); a.repeatCount = .infinity; a.isRemovedOnCompletion = false; l.add(a, forKey: "f") }
-        let k = "\(playing)\(loop)\(image.map { ObjectIdentifier($0).hashValue } ?? 0)"; if v.key != k { v.key = k; v.play?() }
+        if let image, v.l.contents == nil || (v.l.contents as! CGImage) !== image { v.l.contents = image; v.l.contentsRect = Self.rect(reel.start, reel.count) }
+        let l = v.l, reel = reel, playing = playing && image != nil
+        v.play = { l.removeAnimation(forKey: "f"); guard playing, !reel.steps.isEmpty else { return }
+            let total = reel.steps.reduce(0) { $0 + $1.time }, a = CAKeyframeAnimation(keyPath: "contentsRect"); var t = 0.0, times = [NSNumber(value: 0)]
+            for s in reel.steps { t += s.time; times.append(NSNumber(value: min(1, t / total))) }
+            a.values = reel.steps.map { NSValue(cgRect: Self.rect($0.frame, reel.count)) }; a.keyTimes = times; a.calculationMode = .discrete; a.duration = total; a.repeatCount = .infinity; a.isRemovedOnCompletion = false; l.add(a, forKey: "f") }
+        let k = "\(playing)\(reel.count)\(image.map { ObjectIdentifier($0).hashValue } ?? 0)"; if v.key != k { v.key = k; v.play?() }
     }
 }
 
@@ -48,7 +55,7 @@ struct FigureView: View {
     var body: some View {
         let f = ex.flatMap { Figures.id($0.id) }
         ZStack {
-            if let f { if img == nil, let s = Figures.still(f) { Image(uiImage: s).resizable().interpolation(.high).scaledToFit() }; SheetPlayer(image: img, loop: Figures.isLoop(f), playing: playing && !calm && !Demo.freeze).opacity(img == nil ? 0 : 1) }
+            if let f { if img == nil, let s = Figures.still(f) { Image(uiImage: s).resizable().interpolation(.high).scaledToFit() }; SheetPlayer(image: img, reel: Figures.reel(f), playing: playing && !calm && !Demo.freeze).opacity(img == nil ? 0 : 1) }
             else if let ex { if let u = ex.image, let i = MediaStore.image(u) { Image(uiImage: i).resizable().scaledToFill() } else { BodyMap(m: ex.weights).padding(6) } }
         }
         .aspectRatio(1, contentMode: .fit).accessibilityHidden(true)

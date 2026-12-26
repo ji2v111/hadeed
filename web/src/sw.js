@@ -1,5 +1,5 @@
 // Written into dist by vite.config.ts. The app opens and works with no signal; the sync server lives on another address and is never touched.
-const V = 'app-__V__', FIG = 'figures-1', CORE = __CORE__, STILLS = __STILLS__;
+const V = 'app-__V__', FIG = 'figures-2', CORE = __CORE__, STILLS = __STILLS__;
 // The pictures of all exercises (6 MB) follow once the app itself is safe, and pick up where they stopped.
 let busy = null; const stills = () => (busy ??= (async () => { const c = await caches.open(FIG), have = new Set((await c.keys()).map(r => new URL(r.url).pathname)), q = STILLS.filter(u => !have.has(u)); let bad = 0; await Promise.all(Array.from({ length: 6 }, async () => { for (let u; bad < 6 && (u = q.shift()); ) await c.add(u).catch(() => { bad++; }); })); })().finally(() => { busy = null; }));
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' }))))));

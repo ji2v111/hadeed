@@ -11,7 +11,7 @@ struct SettingsPage: View {
         Label_(t("المظهر", "Theme")); Seg($st.settings.theme, [(.dark, t("داكن", "Dark")), (.light, t("فاتح", "Light")), (.system, t("حسب الجهاز", "System"))])
         Head(t("التفضيلات", "Preferences")); Box(i: 1) { Item(t("التمارين", "Workouts"), icon: "dumbbell", sub: t("المؤقت، الأصوات، الإحماء، RPE", "Timer, sounds, warm-up, RPE")) { go.go(.logging) }; Item(t("الوحدات", "Units"), icon: "ruler", sub: "\(st.settings.weightUnit.label) · \(st.settings.distUnit.label)", last: true) { go.go(.units) } }
         Head(t("البيانات", "Data")); Box(i: 2) { Item(t("تصدير واستيراد", "Export & Import Data"), icon: "arrow.up.arrow.down", sub: t("من Hevy أو Strong", "From Hevy or Strong")) { go.go(.data) }; Item(t("إعدادات متقدمة", "Advanced settings"), icon: "slider.horizontal.3", sub: t("كونيكتر Claude وحذف البيانات", "Claude connector and deleting data"), last: true) { go.go(.advanced) } }
-        Text(verbatim: "\(t("حديد", "Hadeed")) 2.0").ui(12, .m, C.dim).frame(maxWidth: .infinity).padding(.top, 8)
+        Text(verbatim: "\(t("حديد", "Hadeed")) 2.1").ui(12, .m, C.dim).frame(maxWidth: .infinity).padding(.top, 8)
     } }
 }
 struct AdvancedPage: View {

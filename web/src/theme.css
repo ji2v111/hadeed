@@ -61,7 +61,7 @@ input,textarea{user-select:text;-webkit-user-select:text}a{color:var(--atext)}
 /* ---- the person ---- */
 .stage{position:relative;display:grid;place-items:center;width:100%}.stage .plate{position:absolute;height:112%;aspect-ratio:1;top:-8%}.stage::after{content:"";position:absolute;bottom:2%;height:12%;aspect-ratio:8;background:radial-gradient(closest-side,#0004,transparent)}.stage .fig{z-index:1}
 .plate{border-radius:50%;background:radial-gradient(circle at 50% 0,var(--glow),color-mix(in srgb,var(--glow) 25%,transparent));box-shadow:inset 0 0 0 1.5px var(--ring)}.plate::before,.plate::after{content:"";position:absolute;border-radius:50%;border:5px solid var(--ring);inset:7%}.plate::after{inset:33%;border-width:2px}
-.fig{position:relative;overflow:hidden;aspect-ratio:1;height:100%}.fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.fig .reel{width:400%;height:400%;max-width:none;object-fit:fill;left:0;top:0;right:auto;bottom:auto;will-change:transform}
+.fig{position:relative;overflow:hidden;aspect-ratio:1;height:100%}.fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.fig .reel{width:600%;height:400%;max-width:none;object-fit:fill;left:0;top:0;right:auto;bottom:auto;will-change:transform}
 .thumb{flex:none;border-radius:30%;overflow:hidden;background:radial-gradient(circle at 50% 0,var(--glow),var(--raised));display:grid;place-items:center;position:relative}.thumb img{width:96%;height:96%;object-fit:contain}.thumb img.own{width:100%;height:100%;object-fit:cover}
 .body{position:relative;aspect-ratio:660/640;direction:ltr}.body img{position:absolute;inset:0;width:100%;height:100%}
 /* ---- sets ---- */

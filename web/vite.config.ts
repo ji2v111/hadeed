@@ -6,7 +6,7 @@ const shared = (): Plugin => ({
   closeBundle() {
     const out = join(import.meta.dirname, 'dist'); if (!existsSync(join(out, 'index.html'))) return; for (const d of ['figures', 'sounds']) cpSync(join(res, d), join(out, d), { recursive: true });
     const ls = (d: string) => readdirSync(join(out, d)).map(f => `/${d}/${f}`), stills = ls('figures').filter(f => f.endsWith('s.webp'));
-    const core = ['/', '/manifest.webmanifest', '/icon-180.png', ...ls('assets').filter(f => !f.endsWith('.map')), ...ls('sounds'), ...ls('figures/body')], v = createHash('sha256').update(core.join()).update(readFileSync(join(out, 'index.html'))).digest('hex').slice(0, 10);
+    const core = ['/', '/manifest.webmanifest', '/icon-180.png', ...ls('assets').filter(f => !f.endsWith('.map')), ...ls('sounds'), ...ls('figures/map')], v = createHash('sha256').update(core.join()).update(readFileSync(join(out, 'index.html'))).digest('hex').slice(0, 10);
     writeFileSync(join(out, 'sw.js'), readFileSync(join(import.meta.dirname, 'src/sw.js'), 'utf8').replace('__V__', v).replace('__CORE__', JSON.stringify(core)).replace('__STILLS__', JSON.stringify(stills)));
     writeFileSync(join(out, '_headers'), '/assets/*\n  cache-control: public, max-age=31536000, immutable\n/figures/*\n  cache-control: public, max-age=2592000\n/sw.js\n  cache-control: no-cache\n');
   },

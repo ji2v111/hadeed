@@ -5,9 +5,9 @@ const alone = () => matchMedia('(display-mode: standalone)').matches || (navigat
 export const usePwa = create<{ installed: boolean; have: number; all: number; on: boolean }>(() => ({ installed: alone(), have: 0, all: allSheets.length, on: false }));
 export async function install() { if (!ev) { void sheet(t('ثبّته على جهازك', 'Install on your device'), () => InstallHelp()); return; } const e = ev; ev = null; await e.prompt(); if ((await e.userChoice).outcome === 'accepted') usePwa.setState({ installed: true }); }
 let stop = false; export const stopFetch = () => { stop = true; usePwa.setState({ on: false }); try { localStorage.setItem('sheets', 'paused'); } catch { /* private window */ } };
-/** The pictures of all exercises come with the app; their movements (100 MB) follow quietly, three at a time. */
+/** The pictures of all exercises come with the app; their movements (SIZE MB) follow quietly, three at a time. */
 export async function fetchAll(asked = false) {
-  if (usePwa.getState().on || !('caches' in window)) return; const c = await caches.open('figures-1'), have = new Set((await c.keys()).map(r => new URL(r.url).pathname)), left = allSheets.filter(u => !have.has(u)); usePwa.setState({ have: allSheets.length - left.length }); if (!left.length) return;
+  if (usePwa.getState().on || !('caches' in window)) return; const c = await caches.open('figures-2'), have = new Set((await c.keys()).map(r => new URL(r.url).pathname)), left = allSheets.filter(u => !have.has(u)); usePwa.setState({ have: allSheets.length - left.length }); if (!left.length) return;
   const con = (navigator as { connection?: { saveData?: boolean; type?: string } }).connection; if (!asked && (con?.saveData || con?.type === 'cellular' || localStorage.getItem('sheets') === 'paused')) return; if (asked) localStorage.removeItem('sheets');
   stop = false; usePwa.setState({ on: true }); let bad = 0;
   await Promise.all([1, 2, 3].map(async () => { for (let u; !stop && navigator.onLine && bad < 6 && (u = left.shift()); ) try { const r = await fetch(u); if (!r.ok) throw 0; await c.put(u, r); usePwa.setState(s => ({ have: s.have + 1 })); } catch { bad++; } }));
