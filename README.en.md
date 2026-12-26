@@ -58,7 +58,7 @@ Everything is saved on the device first. With your own server linked, changes up
 ```mermaid
 flowchart LR
   A["📱 iPhone"] <--> S["Cloudflare Worker<br/>D1"]
-  B["🌐 Web"] <--> S
+  B["🌐 Web<br/>Cloudflare Pages"] <--> S
   S <--> C["Claude"]
 ```
 
@@ -68,27 +68,30 @@ Photos, videos and private workouts never leave your device. Sign-in uses OAuth 
 
 **iPhone (free Apple ID, Windows PC)**
 
-1. Open [Actions](../../actions/workflows/ios.yml), pick the newest green run and download `Hadeed-ipa`. Unzip it to get `Hadeed.ipa`. You need to be signed in to GitHub.
+1. Download `Hadeed.ipa` from the [latest release](../../releases/latest).
 2. Install [AltStore Classic](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows) on the iPhone.
 3. In AltStore: My Apps, **+**, choose `Hadeed.ipa`.
 
 Apps signed with a free Apple ID last 7 days. AltStore renews them in the background while AltServer runs on a computer on the same Wi-Fi, or press **Refresh All**.
 
-**Web and server (Cloudflare)**
+**Web app (Cloudflare Pages)**
 
-1. In the Cloudflare dashboard: Workers & Pages, Create application, GitHub, and choose this repository.
-2. Project name `hadeed`, root directory `server`, build command `npm run build`, deploy command `npx wrangler deploy`.
-3. If the deploy stops because the token has no D1 permission, add **D1: Edit** to the build token (My Profile, API Tokens) and retry.
-4. After the first deploy: Settings, Variables and Secrets, add a secret named `APP_KEY` with 20 characters or more.
-5. Open the address. In Claude add a custom connector with the same address followed by `/mcp`.
+In the Cloudflare dashboard create a Pages project from this repository: root directory `web`, build command `npm run build`, output directory `dist`.
+
+**Connector and sync (Cloudflare Worker, optional)**
+
+1. Create a Worker from the same repository, named `hadeed`: root directory `server`, no build command, deploy command `npx wrangler deploy`.
+2. If the deploy stops because the token has no D1 permission, add **D1: Edit** to the build token (My Profile, API Tokens) and retry.
+3. In the Worker: Settings, Variables and Secrets, add a secret named `APP_KEY` with 20 characters or more.
+4. In the app: Settings, Advanced settings, Claude connector. Enter the Worker address and the key. In Claude add a custom connector with the same address followed by `/mcp`.
 
 ## Development
 
 | Folder | |
 |---|---|
 | `App/` | SwiftUI app (iOS 18+). `Core/` is plain Swift and runs its tests anywhere: `swift test` |
-| `web/` | React + Vite PWA. `npm test`, `npm run build` |
-| `server/` | Cloudflare Worker: sync, OAuth, MCP connector, and it serves the web app. `npm test` runs the real Worker locally |
+| `web/` | React + Vite PWA, published on Cloudflare Pages. `npm test`, `npm run build` |
+| `server/` | Cloudflare Worker: sync, OAuth and the MCP connector. `npm test` runs the real Worker locally |
 | `figure/` | Draws the person and every movement |
 
 ## Credits

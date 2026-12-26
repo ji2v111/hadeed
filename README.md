@@ -68,7 +68,7 @@
 ```mermaid
 flowchart LR
   A["📱 iPhone"] <--> S["Cloudflare Worker<br/>D1"]
-  B["🌐 Web"] <--> S
+  B["🌐 Web<br/>Cloudflare Pages"] <--> S
   S <--> C["Claude"]
 ```
 
@@ -83,7 +83,8 @@ flowchart LR
 الخطوات كاملة في [التشغيل.md](التشغيل.md):
 
 1. **الآيفون:** ملف IPA يبنيه GitHub لحاله، وتركّبه من ويندوز بـ AltStore و Apple ID مجاني.
-2. **الويب والسيرفر:** تربط المستودع بـ Cloudflare مرة وحدة، وبعدها كل تحديث ينزل لحاله.
+2. **الويب:** على Cloudflare Pages.
+3. **الكونيكتر والمزامنة:** على Cloudflare Worker. تربط المستودع مرة وحدة، وبعدها كل تحديث ينزل لحاله.
 
 ## للمطورين
 
@@ -92,8 +93,8 @@ flowchart LR
 | Folder | |
 |---|---|
 | `App/` | SwiftUI app (iOS 18+). `Core/` is plain Swift and runs its tests anywhere: `swift test` |
-| `web/` | React + Vite PWA. `npm test`, `npm run build` |
-| `server/` | Cloudflare Worker: sync, OAuth, MCP connector, and it serves the web app. `npm test` runs the real Worker locally |
+| `web/` | React + Vite PWA, published on Cloudflare Pages. `npm test`, `npm run build` |
+| `server/` | Cloudflare Worker: sync, OAuth and the MCP connector. `npm test` runs the real Worker locally |
 | `figure/` | Draws the person and every movement |
 
 ```bash

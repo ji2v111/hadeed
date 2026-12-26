@@ -1,11 +1,11 @@
-// Written into dist by vite.config.ts. The app opens and works with no signal; the server routes are never touched.
-const V = 'app-__V__', FIG = 'figures-1', CORE = __CORE__, STILLS = __STILLS__, SKIP = /^\/(sync|mcp|authorize|oauth|server|\.well-known)/;
+// Written into dist by vite.config.ts. The app opens and works with no signal; the sync server lives on another address and is never touched.
+const V = 'app-__V__', FIG = 'figures-1', CORE = __CORE__, STILLS = __STILLS__;
 const fill = async (c, l) => { const q = [...l]; await Promise.all(Array.from({ length: 6 }, async () => { for (let u; (u = q.pop());) if (!(await c.match(u))) await c.add(u); })); };
 self.addEventListener('install', e => e.waitUntil((async () => { await (await caches.open(V)).addAll(CORE.map(u => new Request(u, { cache: 'reload' }))); await fill(await caches.open(FIG), STILLS); })()));
 self.addEventListener('message', e => { if (e.data === 'go') self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== V && k !== FIG) await caches.delete(k); await self.clients.claim(); })()));
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || SKIP.test(u.pathname)) return;
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   if (e.request.mode === 'navigate') return e.respondWith(caches.match('/', { cacheName: V }).then(h => h || fetch(e.request)));
   e.respondWith((async () => {
     const h = await caches.match(e.request, { ignoreSearch: true, ignoreVary: true }); if (h) return ranged(e.request, h);
