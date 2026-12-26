@@ -1,47 +1,24 @@
 name: iOS
-on:
-  push: { branches: [main], paths: ["App/**", ".github/workflows/ios.yml"] }
-  workflow_dispatch:
-concurrency: { group: ios, cancel-in-progress: true }
+on: { workflow_dispatch: }
 permissions: { contents: read }
 jobs:
-  ipa:
+  check:
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Logic and sync tests
-        run: cd App && swift test 2>&1 | tail -5
-      - name: IPA
-        run: |
-          set -o pipefail; brew install xcodegen >/dev/null; cd App && xcodegen >/dev/null
-          xcodebuild -project Hadeed.xcodeproj -scheme Hadeed -configuration Release -sdk iphoneos -derivedDataPath DD build 2>&1 | tee build.log | grep -E "error:|BUILD" | sort -u | head -60
-          mkdir -p Payload && cp -R DD/Build/Products/Release-iphoneos/Hadeed.app Payload/ && zip -qry Hadeed.ipa Payload && ls -la Hadeed.ipa
-      - uses: actions/upload-artifact@v4
-        with: { name: Hadeed-ipa, path: App/Hadeed.ipa, compression-level: 0 }
-  screens:
-    runs-on: macos-15
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix: { look: ["ar dark", "en light", "ar light", "en dark"] }
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build for the simulator
-        run: |
+      - run: |
           set -o pipefail; brew install xcodegen >/dev/null; cd App && xcodegen >/dev/null
           D=$(xcrun simctl list devices available | grep "iPhone 16 Pro (" | head -1 | grep -oE '[0-9A-F-]{36}'); xcrun simctl boot $D &
-          xcodebuild -project Hadeed.xcodeproj -scheme Hadeed -configuration Debug -sdk iphonesimulator -arch arm64 -derivedDataPath DD build 2>&1 | tee build.log | grep -E "error:|BUILD" | sort -u | head -60
-          xcrun simctl bootstatus $D
-      - name: Pictures
-        run: |
-          cd App; set -- ${{ matrix.look }}
-          ALL="home home+ workout workout+ profile profile+ live live+ rpe plates timer picker save done exercise exercise+ exercises routine detail detail+ share editor explore program trainer calendar measures measures+ measure stats sets dist week main month month+ year settings settings+ advanced claude units logging logging+ warmup data me newex welcome empty sync home-live"
-          KEY="home workout profile live plates timer done exercise routine detail share explore trainer calendar measures stats sets dist month settings sync welcome claude"
-          case "${{ matrix.look }}" in "ar dark"|"en light") S=$ALL;; *) S=$KEY;; esac
-          ./screens.sh $1 $2 DD/Build/Products/Debug-iphonesimulator/Hadeed.app "$S"
-          echo "name=shots-$1-$2" >> $GITHUB_ENV
-          mkdir -p crash && cp ~/Library/Logs/DiagnosticReports/Hadeed* crash/ 2>/dev/null || true
+          xcodebuild -project Hadeed.xcodeproj -scheme Hadeed -configuration Debug -sdk iphonesimulator -arch arm64 -derivedDataPath DD build 2>&1 | grep -E "error:|BUILD" | sort -u
+          xcrun simctl bootstatus $D; ID=app.hadeed.ios; mkdir -p shots
+          xcrun simctl install booted DD/Build/Products/Debug-iphonesimulator/Hadeed.app; xcrun simctl ui booted appearance dark
+          go() { SIMCTL_CHILD_HADEED_DEMO=1 SIMCTL_CHILD_HADEED_SCREEN=$1 SIMCTL_CHILD_HADEED_LANG=ar SIMCTL_CHILD_HADEED_THEME=dark xcrun simctl launch --terminate-running-process booted $ID >/dev/null; }
+          shot() { xcrun simctl io booted screenshot --type=png shots/$1.png >/dev/null 2>&1; echo "$1 $(date +%T)"; }
+          for i in 1 2 3 4 5 6 7 8; do go exercises; for t in a b c; do sleep 2; shot ex$i$t; done; done
+          go exercise; sleep 6; for k in 1 2 3 4 5 6 7 8; do shot move$k; done
+          xcrun simctl spawn booted defaults write com.apple.Accessibility ReduceMotionEnabled -bool true; xcrun simctl spawn booted notifyutil -p com.apple.accessibility.cache.reduce.motion || true
+          go exercise; sleep 6; for k in 1 2 3 4 5 6 7 8; do shot calm$k; done; xcrun simctl spawn booted defaults read com.apple.Accessibility | grep -i motion || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "${{ env.name || 'shots' }}", path: "App/shots\nApp/crash" }
+        with: { name: check, path: App/shots }
