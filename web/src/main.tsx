@@ -1,3 +1,3 @@
 import './theme.css'; import { createRoot } from 'react-dom/client'; import { load, onStorageError } from './lib/store'; import { autoSync } from './lib/sync'; import { unlockSound } from './lib/device'; import { t } from './lib/i18n'; import { toast } from './ui/layers'; import { App } from './app/Shell'; import { startPwa } from './pwa';
-onStorageError(() => toast(t('ما قدرنا نحفظ على الجهاز. تأكد من المساحة.', 'Could not save on this device. Check free space.'), 'bad')); unlockSound();
+onStorageError(() => toast(t('ما قدرنا نحفظ على الجهاز. تأكد من المساحة', 'Could not save on this device. Check free space'), 'bad')); unlockSound();
 void load().then(() => { createRoot(document.getElementById('root')!).render(<App />); void autoSync(); startPwa(); });

@@ -36,7 +36,7 @@ struct Root: View {
             .id(s.lang).environment(\.layoutDirection, s.lang == .ar ? .rightToLeft : .leftToRight).environment(\.locale, Locale(identifier: s.lang == .ar ? "ar@numbers=latn;calendar=gregorian" : "en_US")).environment(\.calendar, cal)
             .tint(C.accentText).dynamicTypeSize(.xSmall ... .accessibility1)
             .onAppear { Look.theme(s.theme); _ = Syncer.shared; RestTimer.resume() }.onChange(of: s.theme) { _, m in Look.theme(m) }.onChange(of: s.lang) { Look.side() }
-            .onChange(of: store.storageError) { _, e in if e != nil { Toast.show(t("ما قدرنا نحفظ على الجهاز. تأكد من المساحة.", "Could not save on this device. Check free space."), .bad); store.storageError = nil } }
+            .onChange(of: store.storageError) { _, e in if e != nil { Toast.show(t("ما قدرنا نحفظ على الجهاز. تأكد من المساحة", "Could not save on this device. Check free space"), .bad); store.storageError = nil } }
             .onChange(of: phase) { _, p in if p == .background { let b = UIApplication.shared.beginBackgroundTask(); store.flush(); Task { if Syncer.shared.url != nil, Syncer.shared.pending > 0 { await Syncer.shared.sync() }; UIApplication.shared.endBackgroundTask(b) } } else if p == .active { RestTimer.resume() } }
     }
 }

@@ -17,7 +17,7 @@ struct Home: View {
                 DayDots(days: (0..<7).map { addDays(w0, $0) }, has: Set(wk.map { dayKey($0.date) }))
             }
             Head(t("آخر التمارين", "Recent workouts"))
-            if ws.isEmpty { Text(t("كل تمرين تحفظه يطلع هنا.", "Every workout you save shows up here.")).ui(15, .r, C.dim) }
+            if ws.isEmpty { Text(t("كل تمرين تحفظه يطلع هنا", "Every workout you save shows up here")).ui(15, .r, C.dim) }
             ForEach(Array(ws.prefix(n).enumerated()), id: \.element.id) { i, w in WCard(w: w, i: i + 2) }
             if ws.count > n { Btn(t("عرض المزيد", "Show more"), nil, .soft) { withAnimation(.soft) { n += 10 } } }
         }
@@ -64,7 +64,7 @@ struct RoutineMenu: View { var r: Routine; var after: () -> Void = {}; private l
     var body: some View {
         Act(t("مشاركة الروتين", "Share Routine"), "square.and.arrow.up") { send([r]) }; Act(t("تكرار الروتين", "Duplicate Routine"), "plus.square.on.square") { var c = r; c.id = uid(); c.idx = st.nextIdx; c.title += t(" (نسخة)", " (copy)"); c.exs = cloneExs(r.exs); withAnimation(.soft) { st.put(c) }; Toast.show(t("تم النسخ", "Duplicated")) }; Act(t("تعديل الروتين", "Edit Routine"), "pencil") { Draft.routine(r, go) }
         Menu { Pick(t: t("روتيناتي", "My Routines"), on: r.folderId == nil) { move(nil) }; ForEach(st.folderList) { f in Pick(t: f.title, on: r.folderId == f.id) { move(f.id) } } } label: { Label(t("نقل إلى مجلد", "Move to folder"), systemImage: "folder") }; Divider()
-        Act(t("حذف الروتين", "Delete Routine"), "trash", danger: true) { Task { if await Ask.confirm(t("حذف الروتين؟", "Delete routine?"), t("سجل تمارينك يبقى.", "Your workout history stays."), t("حذف", "Delete"), danger: true) { after(); withAnimation(.soft) { st.del(.routines, r.id) } } } }
+        Act(t("حذف الروتين", "Delete Routine"), "trash", danger: true) { Task { if await Ask.confirm(t("حذف الروتين؟", "Delete routine?"), t("سجل تمارينك يبقى", "Your workout history stays"), t("حذف", "Delete"), danger: true) { after(); withAnimation(.soft) { st.del(.routines, r.id) } } } }
     }
     private func move(_ f: String?) { var x = r; x.folderId = f; withAnimation(.soft) { st.put(x) } }
 }
@@ -75,7 +75,7 @@ private struct Group_: View {
             HStack { Button { withAnimation(.soft) { if var x = f { x.closed = !closed; st.put(x) } else { own.toggle() } } } label: { HStack(spacing: 8) { Image(systemName: "chevron.down").font(.system(size: 12, weight: .black)).rotationEffect(.degrees(closed ? (isAr ? 90 : -90) : 0)); Text(verbatim: "\(f?.title ?? t("روتيناتي", "My Routines")) (\(rs.count))").font(.ui(16, .s)) }.foregroundStyle(C.dim).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(.plain)
                 More(t("خيارات المجلد", "Folder options")) { Act(t("ترتيب الروتينات", "Reorder routines"), "arrow.up.arrow.down") { order = true }; Act(t("أضف روتين هنا", "Add routine here"), "plus") { Draft.routine(Routine(title: "", folderId: f?.id, idx: st.nextIdx, exs: []), new: true, go) }
                     if let f { Act(t("إعادة تسمية", "Rename folder"), "pencil") { Task { if let v = await Ask.text(t("اسم المجلد", "Folder name"), f.title), !v.isEmpty { var x = f; x.title = v; st.put(x) } } }; if !rs.isEmpty { Act(t("مشاركة المجلد", "Share folder"), "square.and.arrow.up") { send(rs, f.title) } }; Divider(); Act(t("حذف المجلد", "Delete folder"), "trash", danger: true) { Task { if await Ask.confirm(t("حذف المجلد؟", "Delete folder?"), t("الروتينات اللي داخله تنتقل إلى \"روتيناتي\".", "Its routines move to \"My Routines\"."), t("حذف المجلد", "Delete folder"), danger: true) { withAnimation(.soft) { for r in rs { var x = r; x.folderId = nil; st.put(x) }; st.del(.folders, f.id) } } } } } } }
-            if !closed { if rs.isEmpty { if f == nil { Empty("list.clipboard", t("ما عندك روتينات", "No routines yet"), t("أنشئ واحد أو خذ برنامج جاهز من استكشف.", "Create one or take a program from Explore.")) } else { Text(t("المجلد فاضي.", "This folder is empty.")).ui(14, .r, C.dim) } }; ForEach(Array(rs.enumerated()), id: \.element.id) { i, r in RCard(r: r, i: i + 3) } }
+            if !closed { if rs.isEmpty { if f == nil { Empty("list.clipboard", t("ما عندك روتينات", "No routines yet"), t("أنشئ واحد أو خذ برنامج جاهز من استكشف", "Create one or take a program from Explore")) } else { Text(t("المجلد فاضي", "This folder is empty")).ui(14, .r, C.dim) } }; ForEach(Array(rs.enumerated()), id: \.element.id) { i, r in RCard(r: r, i: i + 3) } }
         }.sheet(isPresented: $order) { Reorder(title: t("ترتيب الروتينات", "Reorder routines"), l: rs, name: { $0.title }) { l in let ix = rs.map(\.idx).sorted(); withAnimation(.soft) { for (i, r) in l.enumerated() { var x = r; x.idx = ix[i]; st.put(x) } } } }
     }
 }

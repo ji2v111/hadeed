@@ -7,7 +7,7 @@ import { ask, askText, toast } from '../ui/layers'; import { useEffect } from 'r
 const partOfDay = () => { const h = new Date().getHours(); return h < 5 ? t('تمرين الليل', 'Night Workout') : h < 12 ? t('تمرين الصباح', 'Morning Workout') : h < 17 ? t('تمرين الظهر', 'Afternoon Workout') : t('تمرين المساء', 'Evening Workout'); };
 const begin = async (a: Partial<Active> & { exs: WEx[] }) => {
   const s = get();
-  if (s.active && !(await ask(t('عندك تمرين شغّال', 'You have a workout in progress'), t('إذا بدأت جديد، ينحذف التمرين الحالي.', 'Starting a new one discards the current workout.'), t('ابدأ جديد', 'Start new'), true))) return;
+  if (s.active && !(await ask(t('عندك تمرين شغّال', 'You have a workout in progress'), t('إذا بدأت جديد، ينحذف التمرين الحالي', 'Starting a new one discards the current workout'), t('ابدأ جديد', 'Start new'), true))) return;
   stopRest();
   s.set({ active: { title: partOfDay(), start: Date.now(), pausedMs: 0, bw: latestBW(), ...a } }); go('/live');
 };
@@ -37,7 +37,7 @@ export function startRest(sec: number, exId?: string) { const end = Date.now() +
 export function addRest(d: number) { const r = get().rest; if (!r) return; const end = r.end + d * 1000; if (end <= Date.now()) return stopRest(); get().set({ rest: { ...r, end, total: Math.max(r.total + d, 1) } }); notify(end, r.exId); }
 export function stopRest() { if (get().rest) get().set({ rest: null }); scheduleRest(null, ''); }
 const notify = (end: number, exId?: string) => { const s = get(); if (s.settings.notifyRest) scheduleRest(end, exId ? t('المجموعة الجاية: ', 'Next set: ') + exName(exMap(s.custom)[exId]) : t('يلا المجموعة الجاية', 'Time for the next set')); };
-export const discard = async () => { if (await ask(t('حذف التمرين؟', 'Discard workout?'), t('ما راح ينحفظ أي شي من هذا التمرين.', 'Nothing from this workout will be saved.'), t('حذف التمرين', 'Discard workout'), true)) { stopRest(); useStore.setState({ active: null }); return true; } return false; };
+export const discard = async () => { if (await ask(t('حذف التمرين؟', 'Discard workout?'), t('ما راح ينحفظ أي شي من هذا التمرين', 'Nothing from this workout will be saved'), t('حذف التمرين', 'Discard workout'), true)) { stopRest(); useStore.setState({ active: null }); return true; } return false; };
 export const routineCode = (rs: Routine[], title?: string) => 'HADEED1:' + encodeURIComponent(JSON.stringify({ title, r: rs.map(r => ({ t: r.title, n: r.notes, x: r.exs.map(e => { const c = get().custom[e.exId]; return { i: e.exId, c: c ? { ...c, image: undefined } : undefined, r: e.rest, s: e.ss, n: e.note, q: e.sets.map(q => [q.type, q.repsMax ? q.reps : undefined, q.repsMax, q.sec]) }; }) })) }));
 export function importCode(code: string): { title?: string; n: number } {
   const m = code.match(/HADEED1:([^\s]+)/); if (!m) throw new Error('format');

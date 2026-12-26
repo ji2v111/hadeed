@@ -15,13 +15,13 @@ extension View { func routes() -> some View { navigationDestination(for: Route.s
 @MainActor enum Go {
     static var s: Store { .shared }
     private static func begin(_ a: Active) { Task {
-        if s.active != nil, !(await Ask.confirm(t("عندك تمرين شغّال", "You have a workout in progress"), t("إذا بدأت جديد، ينحذف التمرين الحالي.", "Starting a new one discards the current workout."), t("ابدأ جديد", "Start new"), danger: true)) { return }
+        if s.active != nil, !(await Ask.confirm(t("عندك تمرين شغّال", "You have a workout in progress"), t("إذا بدأت جديد، ينحذف التمرين الحالي", "Starting a new one discards the current workout"), t("ابدأ جديد", "Start new"), danger: true)) { return }
         RestTimer.stop(); var a = a; a.bw = s.latestBW(); s.active = a; Buzz.ok(); Nav.shared.liveOn = false; Nav.shared.openLive() } }
     static var partOfDay: String { let h = cal.component(.hour, from: Date()); return h < 5 ? t("تمرين الليل", "Night Workout") : h < 12 ? t("تمرين الصباح", "Morning Workout") : h < 17 ? t("تمرين الظهر", "Afternoon Workout") : t("تمرين المساء", "Evening Workout") }
     static func empty(_ day: Double? = nil) { begin(Active(title: partOfDay, start: nowMs(), exs: [], forDate: day)) }
     static func routine(_ r: Routine) { begin(Active(title: r.title, start: nowMs(), exs: s.prefill(r.exs, routineId: r.id, trainer: r.trainer == true), routineId: r.id)) }
     static func copy(_ w: Workout) { begin(Active(title: w.title, start: nowMs(), exs: cloneExs(w.exs))) }
-    static func discard() async -> Bool { guard await Ask.confirm(t("حذف التمرين؟", "Discard workout?"), t("ما راح ينحفظ أي شي من هذا التمرين.", "Nothing from this workout will be saved."), t("حذف التمرين", "Discard workout"), danger: true) else { return false }; RestTimer.stop(); withAnimation(.pop) { s.active = nil }; return true }
+    static func discard() async -> Bool { guard await Ask.confirm(t("حذف التمرين؟", "Discard workout?"), t("ما راح ينحفظ أي شي من هذا التمرين", "Nothing from this workout will be saved"), t("حذف التمرين", "Discard workout"), danger: true) else { return false }; RestTimer.stop(); withAnimation(.pop) { s.active = nil }; return true }
     static func bodyweight() async { let u = s.settings.weightUnit; guard let v = await Ask.number("\(t("وزن الجسم", "Body weight")) (\(u.label))", s.latestBW().map(u.from)), v > 0 else { return }; let d = dayKey(Date()); var m = s.measures[d] ?? Measure(id: d, date: d); m[.weight] = u.toKg(v); s.put(m); s.active?.bw = u.toKg(v); Toast.show(t("تحدّث وزن الجسم", "Body weight updated")) }
 }
 /// What the editor page is changing: a routine, or the exercises of a saved workout.
@@ -92,7 +92,7 @@ struct SyncBadge: View {
 }
 extension Syncer {
     var headline: String { switch state { case .unlinked: return t("البيانات على جهازك فقط", "Data is on this phone only"); case .busy: return t("جاري المزامنة…", "Syncing…"); case .synced: return t("كل شي متزامن", "Everything is synced"); case .failed: return t("المزامنة ما كملت", "Sync did not finish"); case .waiting: return t("\(cnt(pending, .change)) بانتظار المزامنة", "\(cnt(pending, .change)) waiting to sync"); case .offline: return pending > 0 ? t("\(cnt(pending, .change)) محفوظة، ترتفع مع رجوع النت", "\(cnt(pending, .change)) saved, uploading when back online") : t("كل شي محفوظ ومتزامن", "Everything is saved and synced") } }
-    func text(_ e: SyncErr) -> String { switch e { case .net: return t("ما وصلنا للسيرفر. تأكد من الإنترنت والرابط.", "Could not reach the server. Check your connection and the address."); case .key: return t("المفتاح غير صحيح.", "The key is wrong."); case .url: return t("هذا الرابط مو سيرفر حديد.", "This address is not a Hadeed server."); case .server: return t("السيرفر رد بخطأ. جرّب مرة ثانية.", "The server returned an error. Try again.") } }
+    func text(_ e: SyncErr) -> String { switch e { case .net: return t("ما وصلنا للسيرفر. تأكد من الإنترنت والرابط", "Could not reach the server. Check your connection and the address"); case .key: return t("المفتاح غير صحيح", "The key is wrong"); case .url: return t("هذا الرابط مو سيرفر حديد", "This address is not a Hadeed server"); case .server: return t("السيرفر رد بخطأ. جرّب مرة ثانية", "The server returned an error. Try again") } }
 }
 struct SyncSheet: View {
     var connect: () -> Void; private let y = Syncer.shared
@@ -108,8 +108,8 @@ struct SyncSheet: View {
                 if y.url != nil { Item(t("بانتظار المزامنة", "Waiting to sync"), icon: "tray.and.arrow.up", right: { Text(verbatim: "\(y.pending)").num(20) }); Item(t("آخر مزامنة", "Last sync"), icon: "clock", last: true, right: { Text(y.last.map { ago($0) } ?? t("ما صارت", "Never")).ui(15, .m, C.dim) }) }
                 else { Item(t("محفوظ على الجهاز", "Saved on this phone"), icon: "internaldrive", last: true, right: { Text(cnt(Store.shared.workouts.count, .workout)).ui(15, .m, C.dim) }) }
             }.padding(.horizontal, 14).well(20)
-            if y.url == nil { Text(t("التطبيق يشتغل كامل بدون إنترنت. إذا تبي Claude يقرأ تمارينك، اربط سيرفرك الخاص.", "The app works fully without internet. If you want Claude to read your workouts, link your own server.")).ui(14, .r, C.dim); Btn(t("ربط السيرفر", "Link a server"), "link", .soft, go: connect) }
-            else { if !y.online { Text(t("تقدر تكمل تسجيلك عادي. البيانات ترتفع لحالها أول ما يرجع الإنترنت.", "Keep logging as usual. Your data uploads by itself as soon as you are back online.")).ui(14, .r, C.dim) }
+            if y.url == nil { Text(t("التطبيق يشتغل كامل بدون إنترنت. إذا تبي Claude يقرأ تمارينك، اربط سيرفرك الخاص", "The app works fully without internet. If you want Claude to read your workouts, link your own server")).ui(14, .r, C.dim); Btn(t("ربط السيرفر", "Link a server"), "link", .soft, go: connect) }
+            else { if !y.online { Text(t("تقدر تكمل تسجيلك عادي. البيانات ترتفع لحالها أول ما يرجع الإنترنت", "Keep logging as usual. Your data uploads by itself as soon as you are back online")).ui(14, .r, C.dim) }
                 Btn(y.state == .busy ? t("جاري المزامنة…", "Syncing…") : t("زامن الآن", "Sync now"), "arrow.triangle.2.circlepath", busy: y.state == .busy) { Task { if await y.sync() { Buzz.ok() } else { Buzz.bad() } } }.disabled(!y.online || y.state == .busy) }
         }
     }

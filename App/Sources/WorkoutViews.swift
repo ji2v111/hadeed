@@ -6,7 +6,7 @@ struct WorkoutMenu: View {
     var w: Workout; var share: () -> Void; var after: () -> Void = {}; private let st = Store.shared; @Environment(Router.self) private var go
     var body: some View {
         Act(t("مشاركة التمرين", "Share Workout"), "square.and.arrow.up", go: share); Act(t("حفظ كروتين", "Save as Routine"), "list.clipboard") { Draft.from(w, go) }; Act(t("نسخ التمرين", "Copy Workout"), "plus.square.on.square", sub: t("يبدأ تمرين جديد بنفس المحتوى", "Starts a new workout with the same content")) { Go.copy(w) }; Act(t("تعديل التمرين", "Edit Workout"), "pencil") { go.go(.save(w.id)) }; Divider()
-        Act(t("حذف التمرين", "Delete Workout"), "trash", danger: true) { Task { if await Ask.confirm(t("حذف التمرين؟", "Delete workout?"), t("ينحذف من سجلك وإحصائياتك نهائياً.", "It is removed from your history and statistics for good."), t("حذف", "Delete"), danger: true) { after(); withAnimation(.soft) { st.del(.workouts, w.id) }; Toast.show(t("انحذف", "Deleted")) } } }
+        Act(t("حذف التمرين", "Delete Workout"), "trash", danger: true) { Task { if await Ask.confirm(t("حذف التمرين؟", "Delete workout?"), t("ينحذف من سجلك وإحصائياتك نهائياً.", "It is removed from your history and statistics for good"), t("حذف", "Delete"), danger: true) { after(); withAnimation(.soft) { st.del(.workouts, w.id) }; Toast.show(t("انحذف", "Deleted")) } } }
     }
 }
 struct WCard: View {

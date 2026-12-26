@@ -14,7 +14,7 @@ struct Live: View {
                     Menu { clockMenu(v) } label: { VStack(alignment: .leading, spacing: 0) { TimelineView(.periodic(from: .now, by: 1)) { _ in Text(clock(elapsed(st.active ?? v))).num(30, v.pausedAt == nil ? C.accentText : C.dim, .heavy) }; HStack(spacing: 3) { Text(v.pausedAt == nil ? t("المدة", "Duration") : t("متوقف", "Paused")).ui(12, .m, C.dim); Image(systemName: "chevron.down").font(.system(size: 8, weight: .black)).foregroundStyle(C.dim) } }.frame(maxWidth: .infinity, alignment: .leading) }.accessibilityLabel(t("خيارات الوقت", "Time options"))
                     Stat(l: "\(t("الحجم", "Volume")) (\(st.settings.weightUnit.label))", v: volNum(T.vol), size: 30); Stat(l: t("المجموعات", "Sets"), v: "\(T.sets)", size: 30).frame(maxWidth: 70); BodyMap(m: muscleSets([v.exs], st.exMap)).frame(height: 66)
                 }.padding(14).cardBack().animation(.pop, value: T.vol)
-                if v.exs.isEmpty { Empty("dumbbell.fill", t("جاهز؟", "Ready?"), t("أضف أول تمرين وابدأ التسجيل.", "Add your first exercise to start logging."), ex: "Deadlift (Barbell)") }
+                if v.exs.isEmpty { Empty("dumbbell.fill", t("جاهز؟", "Ready?"), t("أضف أول تمرين وابدأ التسجيل", "Add your first exercise to start logging"), ex: "Deadlift (Barbell)") }
                 ExList(exs: a.exs, mode: .live, routineId: v.routineId) { id in withAnimation(.soft) { sv.scrollTo(id, anchor: .top) } }
                 HStack { Btn(t("الإعدادات", "Settings"), "gearshape", .soft, small: true) { go.go(.logging) }; Btn(t("حذف التمرين", "Discard Workout"), nil, .danger, small: true) { Task { if await Go.discard() { Nav.shared.closeLive() } } } }.padding(.top, 6)
             }.padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 40) }.scrollDismissesKeyboard(.interactively).defaultScrollAnchor(Demo.bottom ? .bottom : nil)
@@ -33,7 +33,7 @@ struct Live: View {
     private func finish() { Task {
         let all = st.active?.exs.flatMap(\.sets) ?? [], done = all.filter(\.isDone).count, open = all.count - done
         guard done > 0 else { Toast.show(t("علّم مجموعة وحدة على الأقل", "Complete at least one set first"), .bad); Buzz.bad(); return }
-        if open > 0, !(await Ask.confirm(t("في مجموعات ما خلصت", "Some sets are not done"), t("\(cnt(open, .set)) بدون علامة ما راح تنحفظ.", "\(cnt(open, .set)) without a tick will not be saved."), t("كمّل للحفظ", "Continue to save"))) { return }; go.go(.save(nil))
+        if open > 0, !(await Ask.confirm(t("في مجموعات ما خلصت", "Some sets are not done"), t("\(cnt(open, .set)) بدون علامة ما راح تنحفظ", "\(cnt(open, .set)) without a tick will not be saved"), t("كمّل للحفظ", "Continue to save"))) { return }; go.go(.save(nil))
     } }
 }
 /// Above the keyboard: plate calculator for barbell weights, and a way to close it.
@@ -116,13 +116,13 @@ struct Editor: View {
         ScrollView { VStack(alignment: .leading, spacing: 14) {
             Field(isR ? t("اسم الروتين", "Routine title") : t("اسم التمرين", "Workout title"), $d.r.title, size: 20, w: .s)
             if isR { Field(t("ملاحظات الروتين", "Routine notes"), Binding(get: { d.r.notes ?? "" }, set: { d.r.notes = $0.isEmpty ? nil : $0 }), size: 15, lines: 1...4); if !st.folders.isEmpty { Flow { Chip(t("روتيناتي", "My Routines"), d.r.folderId == nil) { d.r.folderId = nil }; ForEach(st.folderList) { f in Chip(f.title, d.r.folderId == f.id, icon: "folder") { d.r.folderId = f.id } } } } }
-            if d.r.exs.isEmpty { Empty("dumbbell.fill", t("ابدأ بإضافة تمرين", "Start by adding an exercise"), isR ? t("الروتين قالب تستخدمه كل مرة.", "A routine is a template you reuse.") : nil, ex: "Squat (Barbell)") }
+            if d.r.exs.isEmpty { Empty("dumbbell.fill", t("ابدأ بإضافة تمرين", "Start by adding an exercise"), isR ? t("الروتين قالب تستخدمه كل مرة", "A routine is a template you reuse") : nil, ex: "Squat (Barbell)") }
             ExList(exs: $d.r.exs, mode: isR ? .routine : .edit)
         }.padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 40) }.scrollDismissesKeyboard(.interactively).background { Backdrop() }
             .navigationTitle(isR ? (d.isNew ? t("روتين جديد", "Create Routine") : t("تعديل الروتين", "Edit Routine")) : t("تعديل التمارين", "Edit exercises")).navigationBarTitleDisplayMode(.inline).navigationBarBackButtonHidden()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button { close() } label: { Image(systemName: "xmark") }.accessibilityLabel(t("إغلاق", "Close")) }; ToolbarItem(placement: .confirmationAction) { Button(t("حفظ", "Save"), action: save).font(.ui(17, .b)) }; KeyBar() }
     }
-    private func close() { Task { if d.r != d.before, !(await Ask.confirm(t("تطلع بدون حفظ؟", "Leave without saving?"), t("التعديلات بتضيع.", "Your changes will be lost."), t("اطلع بدون حفظ", "Discard changes"), danger: true)) { return }; go.back() } }
+    private func close() { Task { if d.r != d.before, !(await Ask.confirm(t("تطلع بدون حفظ؟", "Leave without saving?"), t("التعديلات بتضيع", "Your changes will be lost"), t("اطلع بدون حفظ", "Discard changes"), danger: true)) { return }; go.back() } }
     private func save() {
         hideKeys(); let ti = d.r.title.trimmingCharacters(in: .whitespacesAndNewlines); guard !ti.isEmpty else { return Toast.show(t("اكتب اسم أول", "Add a title first"), .bad) }; guard !d.r.exs.isEmpty else { return Toast.show(t("أضف تمرين واحد على الأقل", "Add at least one exercise"), .bad) }
         if let w0 = d.workout { if var w = st.workouts[w0.id] { w.title = ti; w.exs = d.r.exs.filter { !$0.sets.isEmpty }.map { var e = $0; e.sets = e.sets.map { var q = $0; q.done = true; q.hint = nil; return q }; return e }; st.put(w) } }

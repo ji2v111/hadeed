@@ -1,7 +1,8 @@
 name: Figures
-# Draws every exercise with Blender Cycles. Runs by hand, or when the commit message contains [draw].
+# Draws the exercises with Blender Cycles. Runs by hand, or when the commit message contains [draw].
+# figure/redraw.txt, when there is one, lists the only sheets to draw.
 on:
-  push: { branches: [main], paths: ["figure/**", ".github/workflows/figures.yml"] }
+  push: { branches: [main, "figures-*"], paths: ["figure/**", ".github/workflows/figures.yml"] }
   workflow_dispatch:
 concurrency: { group: figures, cancel-in-progress: true }
 permissions: { contents: read }
@@ -17,7 +18,7 @@ jobs:
         with: { python-version: "3.13" }
       - run: pip install -q bpy==5.3.1 scipy pillow
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
-      - run: cd figure && node pose.mjs ../App/Resources/data/exercises.json /tmp/p ${{ matrix.shard }}/20
+      - run: cd figure && SHEETS=redraw.txt node pose.mjs ../App/Resources/data/exercises.json /tmp/p ${{ matrix.shard }}/20
       - run: cd figure/studio && set -o pipefail && python draw.py /tmp/p /tmp/o 2>&1 | grep -E "s/frame|Error|error|Traceback"
       - run: cd figure/studio && python sheet.py /tmp/o /tmp/p /tmp/s && ls /tmp/s | wc -l && du -sh /tmp/s
       - uses: actions/upload-artifact@v4

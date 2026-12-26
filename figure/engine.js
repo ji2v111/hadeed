@@ -43,7 +43,7 @@ export async function load() {
       for (let it = 0; it < 4; it++) {
         const lift = r ? clamp((r.u.clone().normalize().dot(v(0, 1, 0).applyQuaternion(q)) + 0.15) / 1.1) : 0; const qc = q.clone().multiply(euler(0, -sg * pro, sg * (shr + lift * 24))); put('clav' + s, 'chest', qc); put('ua' + s, 'clav' + s, qc);
         const S = M.p[ix['ua' + s]].clone(); let h = typeof sp === 'function' ? sp(own ? S : mir(S.clone()), v => v.clone().applyQuaternion(q)) : sp; const fx = x => (own ? v(x) : mir(v(x)));
-        const pole = fx(h.pole ?? [0.35, -0.1, -1]); let G = h.g ? fx(h.g) : S.clone().add(v(sg * 0.1, -0.62, 0.06)); const d = h.d ? fx(h.d).normalize() : r ? r.f.clone().normalize() : G.clone().sub(S).normalize(); const th = fx(h.th ?? [0, 0, 1]); th.addScaledVector(d, -th.dot(d)); if (th.length() < 0.05) th.set(0, 0, 1).addScaledVector(d, -d.z); th.normalize(); const m = sg > 0 ? d.clone().cross(th) : th.clone().cross(d);
+        const pole = fx(h.pole ?? [0.35, -0.1, -1]); let G = h.g ? fx(h.g) : S.clone().add(v(sg * 0.1, -0.62, 0.06)); if (P.push?.[s]) G = G.clone().add(v(P.push[s])); const d = h.d ? fx(h.d).normalize() : r ? r.f.clone().normalize() : G.clone().sub(S).normalize(); const th = fx(h.th ?? [0, 0, 1]); th.addScaledVector(d, -th.dot(d)); if (th.length() < 0.05) th.set(0, 0, 1).addScaledVector(d, -d.z); th.normalize(); const m = sg > 0 ? d.clone().cross(th) : th.clone().cross(d);
         const off = h.flat ? [0.075, 0.018] : [0.082, 0.03]; const W = G.clone().addScaledVector(d, -off[0]).addScaledVector(m, -off[1]); r = limb(S, W, R, pole); r.d = d; r.th = th; r.m = m; r.W = W; r.S = S; r.h = h;
       }
       if (r.over > 0.03) warn.push(`arm${s} +${r.over.toFixed(2)}`);
