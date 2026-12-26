@@ -83,7 +83,7 @@ def draw(q,only=None):
     print(q,H['name'],'solve %.2f draw %.2f s/frame'%(tm[0]/len(fr),tm[1]/len(fr)),flush=True)
 def bodymap(folder):
     """Front and back of the same person, and one transparent layer per muscle."""
-    from PIL import Image
+    from PIL import Image; a.frames='0'
     f=Path(folder); f.mkdir(parents=True,exist_ok=True); W,H=330,640; box={}
     def shot(m):
         g=np.zeros((H,W*2,4),'f4')
@@ -94,7 +94,7 @@ def bodymap(folder):
             x0,y0,x1,y1=box[v]; s=(H-14)/(y1-y0); cx=(x0+x1)/2; g[:,k*W:(k+1)*W]=np.asarray(Image.fromarray(im).transform((W,H),Image.AFFINE,(1/s,0,cx-W/2/s,0,1/s,y0-7/s),Image.BICUBIC,fillcolor=(0,0,0,0)),'f4')
         return g
     fl.hide_render=True; b=shot(None); Image.fromarray(b.clip(0,255).astype('u1')).save(f/'base.webp',quality=88,method=6)
-    for m in X.mk:
+    for m in(a.ids.split(',') if a.ids else X.mk):
         c=shot(m); k=np.abs(c[...,:3]-b[...,:3]).sum(2)/170; k=np.where(k<.07,0,k).clip(0,1); c[...,3]*=k; print(m,int((k>.3).sum())); Image.fromarray(c.clip(0,255).astype('u1')).save(f/f'{m}.webp',quality=84,method=6)
 if a.map: bodymap(a.map)
 else:

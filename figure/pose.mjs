@@ -7,7 +7,7 @@ if (process.argv[2] === '--masks') { const k = Object.keys(F.paint.masks); fs.wr
 const map = process.argv[2] === '--map'; const { MAP } = await import('./map.js'), moves = await import('./moves2.js');
 const X = map ? [] : JSON.parse(fs.readFileSync(process.argv[2])), out = process.argv[3], [sh, of] = (process.argv[4] || '0/1').split('/').map(Number), only = process.argv[5]?.split(',').map(Number); fs.mkdirSync(out, { recursive: true });
 const sheets = new Map(), index = {};
-for (const [m, o, ids] of map ? [] : MAP) for (const i of ids.split(' ').map(Number)) { const x = X[i], key = JSON.stringify([m, o, x.m, [...x.s].sort()]); if (!sheets.has(key)) sheets.set(key, { id: 'f' + crypto.createHash('sha1').update(key).digest('hex').slice(0, 7), m, o, prim: [x.m], sec: x.s, first: i, name: x.name }); index[x.id] = sheets.get(key).id; }
+for (const [m, o, ids] of map ? [] : MAP) for (const i of ids.split(' ').map(Number)) { const x = X[i], key = JSON.stringify([m, o, x.m, [...x.s].sort()]); if (!sheets.has(key)) sheets.set(key, { id: 'g' + crypto.createHash('sha1').update(key).digest('hex').slice(0, 7), m, o, prim: [x.m], sec: x.s, first: i, name: x.name }); index[x.id] = sheets.get(key).id; }
 if (process.argv[4] === 'index') { fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(index)); process.exit(); }
 /* Muscles start and stop gently: most of the way eased, never a jerk at the ends. */
 const ease = u => { const s = (1 - Math.cos(Math.PI * u)) / 2; return u * 0.3 + s * 0.7; }, TAU = Math.PI * 2;
